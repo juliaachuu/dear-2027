@@ -3,7 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flow — Harada board prototype</title>
+<title>Dear 2027</title>
+<meta name="description" content="Set one big goal for 2027 and the small steps to get there, in a cozy journal on your desk. Based on the Harada method.">
+<meta name="theme-color" content="#A97E55">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- link previews; __SITE_URL__ is filled in at deploy time from the project's production address -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dear 2027">
+<meta property="og:title" content="Dear 2027">
+<meta property="og:description" content="Set one big goal for 2027 and the small steps to get there, in a cozy journal on your desk. Based on the Harada method.">
+<meta property="og:url" content="__SITE_URL__/">
+<meta property="og:image" content="__SITE_URL__/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="An open journal on a cozy wooden desk that begins: Dear 2027,">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dear 2027">
+<meta name="twitter:description" content="Set one big goal for 2027 and the small steps to get there, in a cozy journal on your desk. Based on the Harada method.">
+<meta name="twitter:image" content="__SITE_URL__/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400&family=Reenie+Beanie&display=swap" rel="stylesheet">
@@ -52,10 +70,18 @@
   @keyframes rise { 0% { opacity: 0; transform: translateY(14px); } 35% { opacity: .7; } 100% { opacity: 0; transform: translateY(-24px); } }
   .bokeh { animation: twinkle 3.4s ease-in-out infinite; }
   /* desk microinteractions: quiet, optional, never in the journal's way */
-  .art .hot { pointer-events: bounding-box; cursor: pointer; outline: none; }
+  .art .hot { pointer-events: all; cursor: pointer; outline: none; }
   .art .hot:focus-visible { outline: 2px solid #D9A441; outline-offset: 6px; }
   #flameShape { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 2.6s ease-in-out infinite; }
   #candle:hover #flameShape { animation-duration: .7s; }
+  /* blown out: CSS transitions, which every browser runs on SVG (Safari doesn't run element.animate() on it reliably) */
+  #flameShape { transition: transform .32s ease-in, opacity .32s ease-in; }
+  #candle.out #flameShape { animation: none; transform: scale(.3, .05); opacity: 0; }
+  #candleGlowC { transition: opacity .7s ease; }
+  #candleGlowC.out { opacity: 0; }
+  #smoke { transform-box: fill-box; }
+  #smoke.puff { animation: puff 1.6s ease-out; }
+  @keyframes puff { 0% { opacity: 0; transform: translateY(0); } 25% { opacity: .8; } 100% { opacity: 0; transform: translateY(-26px); } }
   @keyframes flicker { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(.94, 1.05) skewX(-2deg); } 60% { transform: scale(1.03, .96) skewX(2deg); } }
   #coffeeLevel, #coffeeSheen { transition: rx .45s ease, ry .45s ease, cy .45s ease, opacity .35s; }
   .steam { transition: opacity .6s; }
@@ -255,8 +281,12 @@
   .mini.luckbox { background: color-mix(in oklab, #9CAF88 16%, transparent); }
   .ohtani .arrow { width: 54px; flex: none; }
   .how-dialog .row { margin-top: 26px; }
+  .how-dialog.welcome { width: min(440px, calc(100vw - 32px)); }
+  .how-dialog .nav { margin-top: 26px; }
+  .examples.saves { grid-template-columns: 1fr; margin-top: 4px; }
 
-  /* ---------- prototype controls ---------- */
+  /* ---------- prototype controls (only shown with ?proto in the address) ---------- */
+  body:not(.proto-on) .proto { display: none; }
   .proto {
     position: fixed; left: 50%; bottom: 18px; translate: -50% 0; z-index: 70; display: flex; gap: 8px; align-items: center;
     background: rgba(43, 33, 29, .92); color: #F6EEE1; padding: 6px; border-radius: 999px; font-size: 13px;
@@ -267,29 +297,42 @@
   .proto button[aria-pressed="true"] { background: #F6EEE1; color: var(--ink); }
   .proto button:focus-visible { outline: 2px solid var(--honey); }
 
-  @media (prefers-reduced-motion: reduce) { .bokeh, .steam path, .idea.ghost, .ghost-line, #flameShape, #plant.rustle .leaf { animation: none; } .steam path { opacity: .4; } }
+  @media (prefers-reduced-motion: reduce) { #flameShape, #candleGlowC { transition: none; } .bokeh, .steam path, .idea.ghost, .ghost-line, #flameShape, #plant.rustle .leaf { animation: none; } .steam path { opacity: .4; } }
 
+  /* mobile: one page, clear order top to bottom, Back and Next pinned where thumbs reach */
   @media (max-width: 860px) {
-    .desk { padding: 70px 12px 120px; place-items: start center; }
+    :root { --t-lg: 25px; --t-md: 17px; --t-sm: 14px; }
+    .desk { padding: 64px 10px 16px; place-items: start center; }
     .journal { grid-template-columns: 1fr; min-height: 0; }
-    .pg { padding: 28px 20px 44px; }
+    .pg { padding: 26px 22px 0; }
     .pg.left, .pg.right { background: var(--paper); }
-    .pg.left { border-radius: 6px 6px 0 0; padding-bottom: 8px; }
+    .pg.left { border-radius: 6px 6px 0 0; }
     .pg.right { border-radius: 0 0 6px 6px; }
-    .pg.left .folio { display: none; }
-    .pg.right .folio { right: 20px; }
-    .spine, .ribbon { display: none; }
-    .dear { font-size: 48px; margin: 4px 0 10px; }
+    .folio, .spine, .ribbon, .hide-sm, .art.top { display: none !important; }
+    .pg::after { border-radius: 0; }
+    /* header: Dear 2027 and a short intro, set apart from the question below */
+    .view.letter { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+    .dear { font-size: 40px; margin: 0 0 8px; }
+    .intro-line { font-size: 25px; line-height: 1.2; max-width: none; }
+    .question { margin-bottom: 6px; }
+    .helper { margin-bottom: 16px; }
     .goal-line, .write.hand, .flying-goal { font-size: 30px; }
-    .goal-line { margin-bottom: 18px; }
+    .goal-line { margin-bottom: 12px; }
+    .added { margin-top: 10px; }
+    .added li, .added.actions li { font-size: 26px; padding: 3px 0; }
     .step { min-height: 0; }
-    .ideas-bottom { margin-top: 28px; }
+    .ideas-bottom { margin-top: 26px; padding-top: 14px; }
     .examples { grid-template-columns: 1fr; }
-    :root { --t-lg: 26px; }
-    .stage { margin: 0 auto; }
-    .hide-sm { display: none !important; }
-    .added { grid-template-columns: 1fr; }
-    .how { top: 12px; right: 12px; }
+    .examples button { padding: 8px 0; }
+    .examples li:nth-child(n+5) { display: none; }
+    .nav {
+      position: sticky; bottom: 0; z-index: 6; margin: 20px -22px 0; padding: 14px 22px calc(14px + env(safe-area-inset-bottom));
+      background: var(--paper); border-top: 1px solid var(--line); border-radius: 0 0 6px 6px;
+    }
+    /* the board: the active square fills the width */
+    .view.boardpage { padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+    .stage { margin: 0 auto; max-width: none; }
+    .how { position: absolute; top: 18px; right: 14px; padding: 6px 13px; }
     .how-dialog { padding: 36px 22px 28px; }
     .ohtani { flex-direction: column; gap: 6px; }
     .ohtani .arrow { rotate: 90deg; width: 40px; }
@@ -445,7 +488,7 @@
           <path d="M40 166 C 60 160, 80 170, 100 164 S 126 166, 132 164" fill="none" stroke="rgba(74,52,39,.5)" stroke-width="1.4"/>
           <rect x="52" y="-12" width="60" height="22" fill="rgba(156,175,136,.8)" stroke-width="1.2" transform="rotate(-4 82 0)"/>
                   </g>
-          <g class="back" opacity="0">
+          <g class="back" opacity="0" pointer-events="none">
             <rect x="0" y="0" width="160" height="190" rx="3" fill="#F7F0E4"/>
             <text font-family="Reenie Beanie, cursive" font-size="26" fill="#3E2E25" stroke="none">
               <tspan x="20" y="62">summer, '26.</tspan><tspan x="20" y="94">the year I</tspan><tspan x="20" y="122">slowed down.</tspan><tspan x="64" y="164">— J</tspan>
@@ -565,7 +608,7 @@
           <div class="step" id="stepGoal">
             <h1 class="question">What's your biggest goal?</h1>
             <p class="helper">Think big. Details come later.</p>
-            <input class="write hand" id="goalInput" placeholder="Write it here" aria-label="Your biggest goal" maxlength="40">
+            <input class="write hand" id="goalInput" autocomplete="off" placeholder="Write it here" aria-label="Your biggest goal" maxlength="40">
             <div class="ideas-bottom">
               <div class="ideas-label">Ideas</div>
               <ul class="examples" id="examples"></ul>
@@ -577,7 +620,7 @@
             <p class="goal-line" id="lGoal"></p>
             <h2 class="question">What would make it happen?</h2>
             <p class="helper">Up to eight.</p>
-            <input class="write hand" id="subInput" placeholder="Write one here" aria-label="Add a sub-goal" maxlength="22">
+            <input class="write hand" id="subInput" autocomplete="off" placeholder="Write one here" aria-label="Add a sub-goal" maxlength="22">
             <ol class="added" id="added"></ol>
             <div class="ideas-bottom">
               <div class="ideas-label">Ideas</div>
@@ -595,7 +638,7 @@
         <div class="view quad">
           <div class="step" id="quadBody">
             <h2 class="question" id="qText"></h2>
-            <input class="write hand" id="actionInput" placeholder="Write one here" aria-label="Add an action" maxlength="40">
+            <input class="write hand" id="actionInput" autocomplete="off" placeholder="Write one here" aria-label="Add an action" maxlength="40">
             <ol class="added actions" id="actionList"></ol>
             <div class="ideas-bottom">
               <div class="ideas-label">Ideas <button class="link quiet" id="more">More ideas</button></div>
@@ -614,9 +657,14 @@
           <div class="step">
             <h2 class="question">There it is.</h2>
             <p class="helper">Your 2027, on one page.</p>
+            <div class="ideas-label">Keep it</div>
+            <ul class="examples saves">
+              <li><button id="savePoster">Save as a poster</button></li>
+              <li><button id="saveWall">Save as a phone wallpaper</button></li>
+            </ul>
             <div class="nav" style="margin-top: auto">
               <button class="link quiet" id="keep">Back</button>
-              <button class="link" aria-disabled="true">Save (soon)</button>
+              <span></span>
             </div>
           </div>
         </div>
@@ -666,6 +714,19 @@
     <li>Turn the page and fill each square with small steps.</li>
   </ol>
   <div class="row"><button class="link" id="howGo">Got it →</button></div>
+</dialog>
+
+<dialog class="how-dialog welcome" id="welcome" aria-labelledby="welcomeTitle">
+  <div id="welcomeMain">
+    <h2 id="welcomeTitle">Welcome back.</h2>
+    <p>Your journal is just where you left it.</p>
+    <div class="nav"><button class="link quiet" id="startOver">Start over</button><button class="link" id="continue">Continue →</button></div>
+  </div>
+  <div id="welcomeConfirm" hidden>
+    <h2>Start over?</h2>
+    <p>This clears your goal, sub-goals and board.</p>
+    <div class="nav"><button class="link quiet" id="cancelOver">Cancel</button><button class="link" id="confirmOver">Yes, start over</button></div>
+  </div>
 </dialog>
 
 <div class="proto" role="toolbar" aria-label="Prototype controls">
@@ -940,8 +1001,9 @@ function openBlock(p, animate) {
 }
 
 // camera: ~1.75x, clamped so it never shows past the board's edge
-const ZOOM = 1.75;
-let cam = { s: ZOOM, x: .5, y: .5 };
+// desktop shows the active square with its neighbours; mobile fills the width with the active square alone
+const zoomLevel = () => narrow() ? 3.14 : 1.75;
+let cam = { s: zoomLevel(), x: .5, y: .5 };
 const clampv = (v, s) => Math.min(Math.max(v, .5 / s), 1 - .5 / s);
 function camTransform({ s, x, y }) { const W = stage.clientWidth; return `translate(${W / 2 - s * clampv(x, s) * W}px, ${W / 2 - s * clampv(y, s) * W}px) scale(${s})`; }
 function setCam(next) { cam = next; board.style.transform = camTransform(next); }
@@ -1059,7 +1121,7 @@ async function go(p) {
   renderMeta(); softIn($("quadBody"));
   const loading = shown[p] ? Promise.resolve() : mockSuggest(p);
   const c = blockCentre(p);
-  await moveCam({ s: ZOOM, x: c.x, y: c.y }, from === null ? 1300 : 1200);
+  await moveCam({ s: zoomLevel(), x: c.x, y: c.y }, from === null ? 1300 : 1200);
   openBlock(p, true);
   await loading;
   renderIdeas();
@@ -1073,7 +1135,7 @@ async function flipTo(p, back = false) {
     state.here = p; seen.add(p);
     openBlock(p, false);
     const c = blockCentre(p);
-    setCam({ s: ZOOM, x: c.x, y: c.y });
+    setCam({ s: zoomLevel(), x: c.x, y: c.y });
     renderMeta(); renderIdeas();
     $("folioL").textContent = 3 + idxOf(p) * 2; $("folioR").textContent = 4 + idxOf(p) * 2;
   }, { back });
@@ -1088,7 +1150,7 @@ async function turnToBoard() {
     $("left").dataset.show = "board";
     $("right").dataset.show = "quad";
     $("folioL").textContent = "3"; $("folioR").textContent = "4";
-    setCam({ s: ZOOM, x: .5, y: .5 });
+    setCam({ s: zoomLevel(), x: .5, y: .5 });
     // the right page waits quietly until the centre has been written
     state.here = posOf(0);
     renderMeta();
@@ -1154,7 +1216,7 @@ async function jumpTo(p) {
   if (state.busy) return;
   if ($("right").dataset.show === "done") {
     $("right").dataset.show = "quad";
-    if (p === state.here) { const c = blockCentre(p); renderMeta(); renderIdeas(); return moveCam({ s: ZOOM, x: c.x, y: c.y }, 1200); }
+    if (p === state.here) { const c = blockCentre(p); renderMeta(); renderIdeas(); return moveCam({ s: zoomLevel(), x: c.x, y: c.y }, 1200); }
   }
   go(p);
 }
@@ -1165,7 +1227,7 @@ $("keep").onclick = async () => {
   const p = state.here;
   const c = blockCentre(p);
   renderMeta(); renderIdeas(); softIn($("right"));
-  await moveCam({ s: ZOOM, x: c.x, y: c.y }, 1200);
+  await moveCam({ s: zoomLevel(), x: c.x, y: c.y }, 1200);
 };
 addEventListener("resize", () => { if ($("left").dataset.show === "board") board.style.transform = camTransform(cam); });
 
@@ -1311,17 +1373,10 @@ const music = (() => {
   const g = hot("candle", "Blow out the candle", () => {
     lit = !lit;
     g.setAttribute("aria-label", lit ? "Blow out the candle" : "Light the candle");
-    const flame = $("flameShape"), glow = $("candleGlowC"), smoke = $("smoke");
-    flame.getAnimations().filter(a => !(a instanceof CSSAnimation)).forEach(a => a.cancel());
-    if (!lit) {
-      flame.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(.3, .05)", opacity: 0 }], { duration: reduced ? 1 : 320, easing: "ease-in", fill: "forwards" });
-      glow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 1 : 700, fill: "forwards" });
-      if (!reduced) smoke.animate([{ opacity: 0, transform: "translateY(0)" }, { opacity: .8, offset: .25 }, { opacity: 0, transform: "translateY(-26px)" }], { duration: 1600, easing: "ease-out" });
-    } else {
-      flame.animate([{ transform: "scale(.3, .05)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: reduced ? 1 : 380, easing: "ease-out" });
-      glow.getAnimations().forEach(a => a.cancel());
-      glow.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced ? 1 : 600 });
-    }
+    g.classList.toggle("out", !lit);
+    $("candleGlowC").classList.toggle("out", !lit);
+    const smoke = $("smoke");
+    if (!lit && !reduced) { smoke.classList.remove("puff"); void smoke.getBBox(); smoke.classList.add("puff"); }
   });
 })();
 
@@ -1350,12 +1405,12 @@ hot("plant", "Touch the plant", rustle);
 plantEl.addEventListener("mouseenter", () => { if (!reduced) rustle(); });
 const NEW_LEAVES = [[-135, 70], [-82, 74], [-8, 68], [-57, 72], [-170, 64], [-102, 70], [18, 62], [-38, 66]];
 let grown = 0;
-function growLeaf() {
+function growLeaf(silent = false) {
   if (grown >= NEW_LEAVES.length) return;
   const [a, len] = NEW_LEAVES[grown++];
   plantEl.insertAdjacentHTML("beforeend", leafSVG(a, len, "#A3B67F"));
   const leaf = plantEl.lastElementChild.querySelector(".leaf");
-  if (!reduced) leaf.animate([{ transform: "scale(0)" }, { transform: "scale(1.08)", offset: .7 }, { transform: "scale(1)" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" });
+  if (!reduced && !silent) leaf.animate([{ transform: "scale(0)" }, { transform: "scale(1.08)", offset: .7 }, { transform: "scale(1)" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" });
 }
 
 // polaroid: flips over to a note on the back
@@ -1364,13 +1419,18 @@ function growLeaf() {
   const g = hot("polaroid", "Turn the photo over", async () => {
     if (turning) return;
     turning = true; back = !back;
+    // a CSS transition rather than element.animate(), which Safari doesn't run on SVG groups
     const card = g.querySelector(".card");
     const half = reduced ? 1 : 160;
-    await card.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: half, easing: "ease-in", fill: "forwards" }).finished;
+    card.style.transition = `transform ${half}ms ease-in`;
+    card.style.transform = "scaleX(0)";
+    await sleep(half);
     g.querySelector(".front").setAttribute("opacity", back ? 0 : 1);
     g.querySelector(".back").setAttribute("opacity", back ? 1 : 0);
-    await card.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: half, easing: "ease-out" }).finished;
-    card.getAnimations().forEach(a => a.cancel());
+    g.querySelector(".back").setAttribute("pointer-events", back ? "auto" : "none");
+    card.style.transition = `transform ${half}ms ease-out`;
+    card.style.transform = "scaleX(1)";
+    await sleep(half);
     g.setAttribute("aria-label", back ? "Turn the photo back" : "Turn the photo over");
     turning = false;
   });
@@ -1427,8 +1487,160 @@ how.addEventListener("click", e => {
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) how.close();
 });
 
+// ---------- saving progress ----------
+// Everything lives in this browser only. Saved on every change; restored with a "Welcome back".
+const STORE = "dear-2027:v1";
+function snapshotState() {
+  const onLetter = $("left").dataset.show === "letter";
+  const view = onLetter ? ($("stepSubs").hidden ? "goal" : "subs") : $("right").dataset.show === "done" ? "done" : "board";
+  let actions = {};
+  if (!onLetter && Object.keys(cells).length) order().forEach(p => { actions[state.subs[idxOf(p)]] = SLOTS.map(c => cell(p, c).dataset.text).filter(Boolean); });
+  else actions = { ...(state.saved || {}) };
+  return { v: 1, goal: state.goal, draft: $("goalInput").value, theme: state.theme, subs: state.subs, actions, view,
+    here: state.here === null ? 0 : Math.max(0, idxOf(state.here)), seen: [...seen].map(idxOf), updated: Date.now() };
+}
+let saveTimer, leaving = false;
+function persist() {
+  if (leaving) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(snapshotState())); } catch (e) {} }, 200);
+}
+["click", "keyup", "input"].forEach(ev => $("journal").addEventListener(ev, persist));
+addEventListener("pagehide", () => { if (leaving) return; try { localStorage.setItem(STORE, JSON.stringify(snapshotState())); } catch (e) {} });
+function loadSaved() { try { const d = JSON.parse(localStorage.getItem(STORE)); return d && d.v === 1 && (d.goal || d.draft) ? d : null; } catch (e) { return null; } }
+function restore(d) {
+  state.theme = d.theme || "calm & balance";
+  state.goal = d.goal || "";
+  state.subs = d.subs || [];
+  $("goalInput").value = d.goal || d.draft || "";
+  if (!d.goal || d.view === "goal") return;
+  ink($("lGoal"), state.goal, { animate: false });
+  showStep("subs");
+  renderSubs();
+  if (d.view === "subs" || state.subs.length < 3) { state.saved = d.actions; return; }
+  buildBoard();
+  $("left").dataset.show = "board";
+  $("right").dataset.show = d.view === "done" ? "done" : "quad";
+  $("folioL").textContent = "3"; $("folioR").textContent = "4";
+  showCentre(false);
+  order().forEach(p => {
+    const list = d.actions?.[state.subs[idxOf(p)]] || [];
+    if (list.length || (d.seen || []).includes(idxOf(p))) { openBlock(p, false); seen.add(p); }
+    list.forEach((t, k) => writeCell(cell(p, SLOTS[k]), t, false));
+    if (list.length) growLeaf(true);
+  });
+  state.here = posOf(Math.min(d.here || 0, state.subs.length - 1));
+  seen.add(state.here); openBlock(state.here, false);
+  freshIdeas(state.here); renderMeta(); renderIdeas();
+  if (d.view === "done") { order().forEach(p => openBlock(p, false)); setCam({ s: 1, x: .5, y: .5 }); }
+  else { const c = blockCentre(state.here); setCam({ s: zoomLevel(), x: c.x, y: c.y }); }
+}
+// clearing also stops the page from re-saving itself on the way out
+function clearSaved() { leaving = true; clearTimeout(saveTimer); try { localStorage.removeItem(STORE); } catch (e) {} }
+const welcome = $("welcome");
+$("continue").onclick = () => welcome.close();
+$("startOver").onclick = () => { $("welcomeMain").hidden = true; $("welcomeConfirm").hidden = false; };
+$("cancelOver").onclick = () => { $("welcomeMain").hidden = false; $("welcomeConfirm").hidden = true; };
+$("confirmOver").onclick = () => { clearSaved(); location.reload(); };
+
+// ---------- saving the board as an image ----------
+const PAPER = "#F5ECDD", INKC = "#3E2E25", SOFT = "#7C6858";
+const tint = (hex, pct) => {
+  const a = parseInt(hex.slice(1), 16), b = parseInt(PAPER.slice(1), 16);
+  const ch = sh => Math.round(((a >> sh) & 255) * pct + ((b >> sh) & 255) * (1 - pct));
+  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+};
+function wrapLines(ctx, text, maxW) {
+  const words = text.split(/\s+/), lines = [];
+  let line = "";
+  words.forEach(w => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width <= maxW || !line) line = t; else { lines.push(line); line = w; } });
+  if (line) lines.push(line);
+  return lines;
+}
+function cellText(ctx, text, x, y, w, h, family, size) {
+  for (let s = size; s >= 9; s--) {
+    ctx.font = `${s}px ${family}`;
+    const lines = wrapLines(ctx, text, w * .86);
+    if (lines.length <= 3 && lines.length * s * 1.12 <= h * .86 && lines.every(l => ctx.measureText(l).width <= w * .9)) {
+      lines.forEach((l, i) => ctx.fillText(l, x + w / 2, y + h / 2 + (i - (lines.length - 1) / 2) * s * 1.12));
+      return;
+    }
+  }
+}
+function roundRect(ctx, x, y, w, h, r, fill, stroke, lw = 1) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+function drawBoard(ctx, x0, y0, size, data) {
+  const gap = size * .022, bs = (size - 2 * gap) / 3, pad = bs * .025, cg = bs * .02, cs = (bs - 2 * pad - 2 * cg) / 3;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (let b = 0; b < 9; b++) {
+    const bx = x0 + (b % 3) * (bs + gap), by = y0 + Math.floor(b / 3) * (bs + gap);
+    const sub = b === 4 ? null : data.subs[idxOf(b)];
+    const col = b === 4 ? null : COLORS[idxOf(b)];
+    if (b === 4) roundRect(ctx, bx, by, bs, bs, bs * .04, "rgba(255,255,255,.4)", "rgba(62,46,37,.3)", 2);
+    else if (sub) roundRect(ctx, bx, by, bs, bs, bs * .04, tint(col, .16), tint(col, .4), 2);
+    else { ctx.setLineDash([8, 8]); roundRect(ctx, bx, by, bs, bs, bs * .04, null, "rgba(62,46,37,.22)", 2); ctx.setLineDash([]); continue; }
+    for (let c = 0; c < 9; c++) {
+      const cx = bx + pad + (c % 3) * (cs + cg), cy = by + pad + Math.floor(c / 3) * (cs + cg);
+      let text = "", fill = "rgba(255,255,255,.62)", stroke = "rgba(62,46,37,.16)", lw = 1.5;
+      if (b === 4 && c === 4) { text = data.goal; fill = "#FFFBF4"; stroke = INKC; lw = 3; }
+      else if (b === 4) { const s2 = data.subs[idxOf(c)]; if (s2) { text = s2; fill = tint(COLORS[idxOf(c)], .42); stroke = tint(COLORS[idxOf(c)], .8); } }
+      else if (c === 4) { text = sub; fill = tint(col, .42); stroke = tint(col, .8); }
+      else text = (data.actions[sub] || [])[SLOTS.indexOf(c)] || "";
+      roundRect(ctx, cx, cy, cs, cs, cs * .1, fill, stroke, lw);
+      ctx.fillStyle = INKC;
+      if (text) cellText(ctx, text, cx, cy, cs, cs, '"EB Garamond", Georgia, serif', cs * .17);
+      else { ctx.beginPath(); ctx.arc(cx + cs / 2, cy + cs / 2, Math.max(2, cs * .02), 0, 7); ctx.fillStyle = "rgba(62,46,37,.22)"; ctx.fill(); }
+    }
+  }
+}
+function paperBackground(ctx, w, h) {
+  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, w, h);
+  const g = ctx.createRadialGradient(w / 2, h * .45, Math.min(w, h) * .3, w / 2, h * .45, Math.max(w, h) * .75);
+  g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(160,120,80,.16)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+}
+function handLines(ctx, text, x, y, maxW, size, color, align = "left") {
+  ctx.font = `${size}px "Reenie Beanie", cursive`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "alphabetic";
+  const lines = wrapLines(ctx, text, maxW);
+  lines.forEach((l, i) => ctx.fillText(l, x, y + i * size * 1.05));
+  return y + lines.length * size * 1.05;
+}
+async function saveImage(kind) {
+  await Promise.all([document.fonts.load('80px "Reenie Beanie"'), document.fonts.load('30px "EB Garamond"')]);
+  const data = snapshotState();
+  const poster = kind === "poster";
+  const W = poster ? 1800 : 1179, H = poster ? 2400 : 2556;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  paperBackground(ctx, W, H);
+  if (poster) {
+    handLines(ctx, "Dear 2027,", 150, 290, 1500, 170, INKC);
+    const y = handLines(ctx, data.goal, 156, 430, 1480, 96, INKC);
+    drawBoard(ctx, 150, Math.max(560, y + 30), 1500, data);
+    ctx.font = '32px "EB Garamond", Georgia, serif'; ctx.fillStyle = SOFT; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.fillText("One big goal, and the small steps to get there.", 150, H - 130);
+  } else {
+    // leave the top of the phone free for the clock
+    handLines(ctx, "Dear 2027,", W / 2, 820, 1000, 96, INKC, "center");
+    const y = handLines(ctx, data.goal, W / 2, 930, 1000, 70, INKC, "center");
+    drawBoard(ctx, 60, Math.max(1000, y + 10), W - 120, data);
+  }
+  cv.toBlob(blob => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = poster ? "dear-2027-poster.png" : "dear-2027-wallpaper.png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, "image/png");
+}
+$("savePoster").onclick = () => saveImage("poster");
+$("saveWall").onclick = () => saveImage("wallpaper");
+
 // ---------- prototype controls ----------
-$("pRestart").onclick = () => location.replace(location.pathname + (state.flipPerSquare ? "?flip=1" : ""));
+$("pRestart").onclick = () => { clearSaved(); location.replace(location.pathname + "?proto=1" + (state.flipPerSquare ? "&flip=1" : "")); };
 $("pSkip").onclick = () => {
   if ($("left").dataset.show === "board" || state.busy) return;
   state.theme = "calm & balance";
@@ -1443,6 +1655,9 @@ $("pFlip").onclick = () => { state.flipPerSquare = !state.flipPerSquare; $("pFli
 
 renderExamples();
 const q = new URLSearchParams(location.search);
+if (q.has("proto")) document.body.classList.add("proto-on");
+const saved = loadSaved();
+if (saved && !q.get("skip")) { restore(saved); welcome.showModal(); }
 if (q.get("flip")) $("pFlip").click();
 if (q.get("skip")) $("pSkip").click();
 if (q.get("how")) how.showModal();

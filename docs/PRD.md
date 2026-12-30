@@ -1,6 +1,6 @@
 # PRD — Harada goal board (working name TBD)
 
-Status: draft v0.14 · Owner: Julia Chu · Updated 2026-12-30 · Target: mid-January 2027
+Status: draft v0.15 · Live: https://dear-2027-weld.vercel.app · Owner: Julia Chu · Updated 2026-12-30 · Target: mid-January 2027
 
 > **[Decided]** = Julia has agreed. **[Proposed]** = Claude's suggestion, open for discussion. Open questions are collected in §16.
 
@@ -323,6 +323,27 @@ Quiet, optional details that add fun without distracting from the journal. Resea
 | Polaroid | lifts slightly | flips over to a handwritten note on the back |
 
 Rules: every interactive object reacts on hover; keyboard-reachable with labels; reduced motion removes the motion; the music is placeholder (generated in the browser) until a real lo-fi track is chosen.
+
+## 16c. Launch checklist (MVP)
+| # | Item | Status |
+|---|---|---|
+| 1 | Saving progress: autosave in this browser on every change; "Welcome back" on return with Continue / Start over (with a confirm) | ✅ Built |
+| 2 | Saving the board: "Save as a poster" (1800×2400) and "Save as a phone wallpaper" (1179×2556, top kept clear for the clock), drawn in the journal's style, unfinished boards included | ✅ Built |
+| 3 | 404 page: a torn-out journal page, "This page isn't in the journal.", link back | ✅ Built |
+| 4 | Tab icon (pressed daisy), home-screen icon, page title and description | ✅ Built |
+| 5 | Link previews: 1200×630 image of the desk and open journal; Open Graph and Twitter tags. The site address is filled in at deploy time from the production domain, so renaming the site keeps previews correct | ✅ Built |
+| 6 | Mobile layout (below) | ✅ Built |
+| 7 | Safari (WebKit) and Firefox: journey, saving/restoring, start over, export, Back page turn, desk interactions | ✅ Tested; fixed the polaroid flip and candle in Safari, and Firefox refilling fields after "start over" |
+
+Also: the prototype controls (Restart, Skip to board, Page turn per square) only appear with `?proto` in the address, so visitors never see them.
+
+Next on the list: font loading polish, an accessibility pass, a performance check on older laptops, a privacy line ("Your board stays on this device"), edge cases, privacy-friendly analytics, credits, a custom domain, print styles, and AI suggestions.
+
+### Mobile layout [Decided]
+- One page at a time, in a clear order: a compact header ("Dear 2027," and the short intro, divided from the rest), then the question, the field, your list, and ideas (up to four, tap-friendly rows).
+- **Back and Next sit in a bar pinned to the bottom of the screen**, so they're always in thumb reach (still the "nav at the bottom" rule).
+- On the board, the active square fills the full width (large, readable cells); you move between squares with Back and Next.
+- "How this works" scrolls with the page instead of floating over content; desk decorations that would overlap the page are hidden.
 
 ## 17. Milestones [Proposed]
 

@@ -1,5 +1,5 @@
 {
-  "buildCommand": "mkdir -p site && cp prototypes/flow.html site/index.html",
+  "buildCommand": "mkdir -p site && cp -R public/. site/ && sed \"s#__SITE_URL__#https://${VERCEL_PROJECT_PRODUCTION_URL:-dear-2027-weld.vercel.app}#g\" prototypes/flow.html > site/index.html",
   "outputDirectory": "site",
   "cleanUrls": true
 }
