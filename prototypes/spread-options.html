@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spread options — Harada board prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=DM+Sans:opsz,wght@9..40,400..600&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --desk: #E6D8C2;
+    --paper: #F6EEE1;
+    --ink: #3B2F2A;
+    --ink-soft: #7A6A5F;
+    --line: rgba(59, 47, 42, .14);
+    --terracotta: #C8714E;
+    --serif: "Fraunces", Georgia, serif;
+    --sans: "DM Sans", system-ui, sans-serif;
+    --hand: "Caveat", cursive;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--desk); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .23 0 0 0 0 .18 0 0 0 0 .16 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    opacity: .16; mix-blend-mode: multiply;
+  }
+  .page {
+    max-width: 1180px; margin: 32px auto; padding: 40px 48px 48px; background: var(--paper); border-radius: 6px;
+    box-shadow: 0 30px 60px -30px rgba(59,47,42,.45), 0 2px 6px rgba(59,47,42,.12);
+  }
+  header { margin-bottom: 28px; max-width: 680px; }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+  h1 { font-family: var(--serif); font-weight: 500; font-size: 44px; line-height: 1.05; margin: 8px 0 10px; letter-spacing: -.01em; }
+  h1 em { font-style: italic; font-weight: 400; }
+  .lede { font-size: 16px; line-height: 1.55; color: var(--ink-soft); margin: 0; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 48px; align-items: start; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
+  .tab { font: inherit; font-size: 14px; cursor: pointer; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(59,47,42,.25); background: transparent; color: var(--ink); }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .tab b { font-family: var(--serif); font-style: italic; font-weight: 500; margin-right: 4px; }
+
+  /* the stage is a fixed window; the board moves inside it like a camera */
+  .stage { position: relative; width: 100%; max-width: 640px; aspect-ratio: 1; overflow: hidden; container-type: inline-size; border-radius: 4px; }
+  .board { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.2cqi; transform-origin: 0 0; }
+  .threads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
+  .threads path { fill: none; stroke: var(--ink); stroke-opacity: .55; stroke-width: 1.3; stroke-linecap: round; }
+
+  .block {
+    position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: .6cqi; padding: .6cqi; border-radius: 1.2cqi;
+    transition: background-color .9s ease, box-shadow .9s ease, opacity .6s ease;
+  }
+  /* blocks not reached yet sit as faint pencil outlines, so a zoomed-in view still has context around it */
+  .block.off { outline: 1px dashed rgba(59,47,42,.22); outline-offset: -1px; }
+  .block.washed { background: color-mix(in oklab, var(--c) 16%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 35%, transparent); }
+  .block.center { box-shadow: 0 0 0 1px rgba(59,47,42,.28); background: rgba(255,255,255,.35); }
+
+  .cell {
+    position: relative; border-radius: .8cqi; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: .5cqi; overflow: hidden; font-size: max(7px, 1.5cqi); line-height: 1.15;
+    background: rgba(255,255,255,.55); box-shadow: 0 0 0 1px var(--line);
+  }
+  .cell.hidden { opacity: 0; }
+  .cell.empty::after { content: ""; width: 3px; height: 3px; border-radius: 50%; background: rgba(59,47,42,.22); }
+  .cell .txt { position: relative; z-index: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .cell .w { display: inline-block; white-space: nowrap; }
+  .cell .ch { display: inline-block; }
+  .cell.goal { font-family: var(--serif); font-style: italic; font-weight: 600; font-size: max(8px, 1.75cqi); background: #FFFBF4; box-shadow: 0 0 0 1.5px var(--ink); }
+  .cell.pillar, .cell.echo { font-family: var(--serif); font-weight: 600; background: color-mix(in oklab, var(--c) 42%, #FFF8EE); box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 70%, var(--ink)); }
+  .cell.empty.echo { background: transparent; box-shadow: none; }
+  .cell.now { box-shadow: 0 0 0 1.5px var(--ink); }
+
+  .caption {
+    margin-top: 18px; max-width: 640px; min-height: 56px; text-align: center;
+    font-family: var(--serif); font-size: 19px; line-height: 1.35;
+  }
+  .caption small { display: block; font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--ink-soft); margin-top: 4px; }
+
+  .panel h2 { font-family: var(--serif); font-weight: 500; font-size: 24px; margin: 0 0 6px; }
+  .panel .tag { font-family: var(--hand); font-size: 20px; color: var(--terracotta); }
+  .panel p { font-size: 14.5px; line-height: 1.55; color: var(--ink-soft); margin: 0 0 12px; }
+  .panel ul { margin: 0 0 18px; padding-left: 18px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+  .panel li { margin-bottom: 4px; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  button.btn {
+    font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer;
+    background: rgba(255,255,255,.6); border: 1px solid rgba(59,47,42,.25); border-radius: 999px; padding: 7px 14px;
+  }
+  button.btn:hover { background: #fff; border-color: rgba(59,47,42,.5); }
+  button.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  button:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
+  .slow { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); margin-left: 4px; }
+  .slow input { accent-color: var(--ink); }
+
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; gap: 28px; }
+    .stage, .caption { margin-left: auto; margin-right: auto; }
+  }
+  @media (max-width: 560px) {
+    .page { margin: 0; padding: 24px 16px 40px; border-radius: 0; }
+    h1 { font-size: 34px; }
+    .caption { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <div class="eyebrow">Prototype 02 · Harada goal board</div>
+    <h1>Spreading the <em>sub-goals</em></h1>
+    <p class="lede">Three quieter alternatives to the echo. Each starts with the goal and eight sub-goals already written, and shows how they spread out to become the heart of their own blocks.</p>
+  </header>
+
+  <div class="layout">
+    <div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-v="threads" aria-selected="true"><b>A</b>Threads</button>
+        <button class="tab" role="tab" data-v="zoom" aria-selected="false"><b>B</b>Zoom out</button>
+        <button class="tab" role="tab" data-v="follow" aria-selected="false"><b>C</b>Follow the line</button>
+      </div>
+      <div class="stage" id="stage">
+        <div class="board" id="board"></div>
+      </div>
+      <div class="caption" id="caption"></div>
+    </div>
+
+    <aside class="panel" id="panel"></aside>
+  </div>
+</main>
+
+<script>
+const PILLARS = {
+  0: { title: "Sleep",    color: "#9CAF88", actions: ["Lights out 10:30", "No phone in bed", "Same wake time"] },
+  1: { title: "Move",     color: "#C8714E", actions: ["8k steps a day", "Yoga Sundays", "Stairs, always"] },
+  2: { title: "Eat well", color: "#D9A441", actions: ["Cook 4 nights", "Veg at every meal", "Pack lunch"] },
+  5: { title: "Unplug",   color: "#8FA3B0", actions: [] },
+  8: { title: "People",   color: "#8C6A7C", actions: [] },
+  7: { title: "Learn",    color: "#6F7D4E", actions: [] },
+  6: { title: "Money",    color: "#B88A6A", actions: [] },
+  3: { title: "Create",   color: "#D4A5A0", actions: [] },
+};
+const RING = [0, 1, 2, 5, 8, 7, 6, 3];
+const GOAL = "A calmer, healthier 2027";
+
+const NOTES = {
+  threads: {
+    tag: "the gentlest change",
+    title: "A · Threads",
+    body: "Nothing moves. A fine ink line draws out from each sub-goal to the middle of its block, then the name is written there. The lines fade once they've made their point.",
+    pros: ["Same idea as the echo, with no flying objects", "The line echoes Untangle's thread", "Shows the whole board at once"],
+    cons: ["Eight lines at once is still a lot to watch", "Doesn't lead into a one-at-a-time flow on its own"],
+  },
+  zoom: {
+    tag: "one calm camera move",
+    title: "B · Zoom out",
+    body: "You've been working close up on the centre. The camera slowly pulls back, and the eight blocks are already there, each with its sub-goal written in the middle.",
+    pros: ["A single, slow motion instead of eight", "Feels like stepping back to see the big picture", "Works well on mobile"],
+    cons: ["Shows the mapping less literally than A"],
+  },
+  follow: {
+    tag: "most like Untangle",
+    title: "C · Follow the line",
+    body: "No big spread at all. When you finish the sub-goals, a line leads from the first one out to its block, and the camera follows it. You write that block's actions, then follow the line to the next.",
+    pros: ["One sub-goal at a time, which matches the guided flow", "The spreading happens gradually, as you earn it", "Builds directly on Untangle's 'follow the line'"],
+    cons: ["You don't see the whole board until the end, unless we add a moment for it"],
+  },
+};
+
+// ---------- timing ----------
+let slow = 1;
+const d = ms => ms * slow;
+let runId = 0;
+const CANCEL = Symbol();
+const wait = (ms, id) => new Promise((res, rej) => setTimeout(() => (id !== runId ? rej(CANCEL) : res()), d(ms)));
+
+// ---------- board ----------
+const stage = document.getElementById("stage");
+const board = document.getElementById("board");
+const cells = {}, blocks = {};
+const cell = (b, c) => cells[`${b}-${c}`];
+let svg;
+
+function build() {
+  board.innerHTML = "";
+  board.getAnimations().forEach(a => a.cancel());
+  board.style.transform = "";
+  for (let b = 0; b < 9; b++) {
+    const block = document.createElement("div");
+    block.className = "block" + (b === 4 ? " center" : " off");
+    if (b !== 4) block.style.setProperty("--c", PILLARS[b].color);
+    blocks[b] = block;
+    for (let c = 0; c < 9; c++) {
+      const el = document.createElement("div");
+      el.className = "cell";
+      if (b === 4 && c === 4) el.classList.add("goal");
+      else if (b === 4) { el.classList.add("pillar"); el.style.setProperty("--c", PILLARS[c].color); }
+      else if (c === 4) el.classList.add("echo", "empty");
+      else el.classList.add("action", "empty", "hidden");
+      el.innerHTML = '<span class="txt"></span>';
+      cells[`${b}-${c}`] = el;
+      block.appendChild(el);
+    }
+    board.appendChild(block);
+  }
+  svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "threads");
+  board.appendChild(svg);
+  write(cell(4, 4), GOAL, false);
+  RING.forEach(p => write(cell(4, p), PILLARS[p].title, false));
+}
+
+function write(el, text, animate = true) {
+  const txt = el.querySelector(".txt");
+  txt.innerHTML = "";
+  const chars = [];
+  text.split(" ").forEach((word, i, arr) => {
+    const w = document.createElement("span"); w.className = "w";
+    for (const ch of word) { const s = document.createElement("span"); s.className = "ch"; s.textContent = ch; w.appendChild(s); chars.push(s); }
+    txt.appendChild(w);
+    if (i < arr.length - 1) txt.appendChild(document.createTextNode(" "));
+  });
+  el.classList.remove("empty", "hidden");
+  if (!animate) return;
+  const stagger = Math.min(26, 420 / chars.length);
+  chars.forEach((s, i) => s.animate([
+    { opacity: 0, filter: "blur(4px)", transform: "translateY(1.5px) scale(1.12)" },
+    { opacity: .7, filter: "blur(1.2px)", offset: .45 },
+    { opacity: 1, filter: "blur(0)", transform: "none" },
+  ], { duration: d(560), delay: d(i * stagger), easing: "cubic-bezier(.2,.7,.2,1)", fill: "both" }));
+}
+
+// ---------- camera ----------
+let cam = { s: 1, x: .5, y: .5 };
+function camTransform({ s, x, y }) {
+  const W = stage.clientWidth;
+  return `translate(${W / 2 - s * x * W}px, ${W / 2 - s * y * W}px) scale(${s})`;
+}
+function setCam(next) { cam = next; board.style.transform = camTransform(next); }
+function moveCam(next, ms, easing = "cubic-bezier(.65,0,.25,1)") {
+  const a = board.animate([{ transform: camTransform(cam) }, { transform: camTransform(next) }], { duration: d(ms), easing, fill: "forwards" });
+  cam = next;
+  return a.finished.then(() => { board.style.transform = camTransform(next); a.cancel(); });
+}
+const blockCentre = b => ({ x: ((b % 3) + .5) / 3, y: (Math.floor(b / 3) + .5) / 3 });
+const CLOSE = 1.75;
+
+// ---------- threads ----------
+// Positions in board space (unscaled), so lines move with the camera.
+function localRect(el) {
+  const br = board.getBoundingClientRect(), r = el.getBoundingClientRect(), s = cam.s;
+  return { x: (r.left - br.left) / s, y: (r.top - br.top) / s, w: r.width / s, h: r.height / s };
+}
+function edgePoint(r, tx, ty, gap = 4) {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = tx - cx, dy = ty - cy;
+  const t = Math.min(dx ? (r.w / 2) / Math.abs(dx) : Infinity, dy ? (r.h / 2) / Math.abs(dy) : Infinity);
+  const len = Math.hypot(dx, dy) || 1;
+  return [cx + dx * t + (dx / len) * gap, cy + dy * t + (dy / len) * gap];
+}
+function drawThread(from, to, i, ms) {
+  const a = localRect(from), b = localRect(to);
+  const [x1, y1] = edgePoint(a, b.x + b.w / 2, b.y + b.h / 2);
+  const [x2, y2] = edgePoint(b, a.x + a.w / 2, a.y + a.h / 2);
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len;
+  const o = len * .14 * (i % 2 ? 1 : -1);
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", `M${x1} ${y1} C ${x1 + dx * .3 + nx * o} ${y1 + dy * .3 + ny * o}, ${x1 + dx * .7 - nx * o} ${y1 + dy * .7 - ny * o}, ${x2} ${y2}`);
+  svg.appendChild(path);
+  const L = path.getTotalLength();
+  path.style.strokeDasharray = L;
+  const anim = path.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: d(ms), easing: "cubic-bezier(.55,0,.35,1)", fill: "both" });
+  return { path, done: anim.finished };
+}
+function fadeThreads(ms = 900) {
+  [...svg.querySelectorAll("path")].forEach(p => p.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d(ms), fill: "forwards" }));
+}
+
+function revealBlock(p, animateName = true) {
+  blocks[p].classList.remove("off");
+  blocks[p].classList.add("washed");
+  write(cell(p, 4), PILLARS[p].title, animateName);
+}
+function rippleSlots(blockList) {
+  blockList.forEach(p => {
+    for (let c = 0; c < 9; c++) {
+      if (c === 4) continue;
+      const el = cell(p, c);
+      if (!el.classList.contains("hidden")) continue;
+      el.classList.remove("hidden");
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: d(500), delay: d(c * 30), fill: "both" });
+    }
+  });
+}
+
+// ---------- variants ----------
+const caption = document.getElementById("caption");
+const say = (main, sub = "") => { caption.innerHTML = `${main}${sub ? `<small>${sub}</small>` : ""}`; };
+
+const VARIANTS = {
+  threads: {
+    setup() { setCam({ s: 1, x: .5, y: .5 }); say("“Now, let's give each one some room.”", "Press play to spread them out."); },
+    async play(id) {
+      say("“Now, let's give each one some room.”");
+      await wait(300, id);
+      await Promise.all(RING.map(async (p, i) => {
+        await wait(i * 140, id);
+        const t = drawThread(cell(4, p), cell(p, 4), i, 750);
+        await t.done;
+        if (id !== runId) return;
+        revealBlock(p);
+      }));
+      await wait(600, id);
+      fadeThreads();
+      rippleSlots(RING);
+      say("“Each one is the heart of its own block now.”", "Next: what you'll actually do for each.");
+    },
+  },
+  zoom: {
+    setup() { setCam({ s: CLOSE, x: .5, y: .5 }); say("“Now, let's give each one some room.”", "Press play to step back."); },
+    async play(id) {
+      say("“Now, let's give each one some room.”");
+      await wait(300, id);
+      // blocks are revealed just before they enter the frame, names written as the camera settles
+      RING.forEach(p => { blocks[p].classList.remove("off"); blocks[p].classList.add("washed"); });
+      const move = moveCam({ s: 1, x: .5, y: .5 }, 1600, "cubic-bezier(.6,0,.15,1)");
+      await wait(900, id);
+      RING.forEach((p, i) => setTimeout(() => { if (id === runId) write(cell(p, 4), PILLARS[p].title); }, d(i * 70)));
+      await move;
+      await wait(500, id);
+      rippleSlots(RING);
+      say("“Each one is the heart of its own block now.”", "Next: what you'll actually do for each.");
+    },
+  },
+  follow: {
+    setup() { setCam({ s: CLOSE, x: .5, y: .5 }); say("“Which one do you want to start with?”", "Press play to follow the line."); },
+    async play(id) {
+      for (const [i, p] of [0, 1, 2].entries()) {
+        cell(4, p).classList.add("now");
+        say(`“Let's start with <em>${PILLARS[p].title.toLowerCase()}</em>.”`);
+        await wait(500, id);
+        blocks[p].classList.remove("off");
+        blocks[p].classList.add("washed");
+        const t = drawThread(cell(4, p), cell(p, 4), i, 1200);
+        const c = blockCentre(p);
+        await Promise.all([moveCam({ s: CLOSE, x: c.x, y: c.y }, 1300), t.done]);
+        if (id !== runId) return;
+        cell(4, p).classList.remove("now");
+        write(cell(p, 4), PILLARS[p].title);
+        rippleSlots([p]);
+        say(`“What could you actually do for <em>${PILLARS[p].title.toLowerCase()}</em>?”`, "Small, concrete things. Stuff you could start this week.");
+        await wait(800, id);
+        const slots = [0, 1, 2];
+        for (const [k, a] of PILLARS[p].actions.entries()) { write(cell(p, slots[k]), a); await wait(650, id); }
+        await wait(500, id);
+        fadeThreads(500);
+        if (i < 2) {
+          say("“Lovely. Follow the line to the next one.”");
+          await moveCam({ s: CLOSE, x: .5, y: .5 }, 1100);
+          svg.innerHTML = "";
+        }
+      }
+      say("“…and so on, one at a time.”", "At the end, the camera steps back to show the whole board.");
+      await wait(900, id);
+      RING.slice(3).forEach(p => { blocks[p].classList.remove("off"); blocks[p].classList.add("washed"); });
+      const move = moveCam({ s: 1, x: .5, y: .5 }, 1600, "cubic-bezier(.6,0,.15,1)");
+      await wait(900, id);
+      RING.slice(3).forEach((p, i) => setTimeout(() => { if (id === runId) write(cell(p, 4), PILLARS[p].title); }, d(i * 70)));
+      await move;
+      rippleSlots(RING);
+    },
+  },
+};
+
+// ---------- panel + controls ----------
+let current = "threads";
+const panel = document.getElementById("panel");
+function renderPanel() {
+  const n = NOTES[current];
+  panel.innerHTML = `
+    <div class="tag">${n.tag}</div>
+    <h2>${n.title}</h2>
+    <p>${n.body}</p>
+    <ul>${n.pros.map(x => `<li>${x}</li>`).join("")}${n.cons.map(x => `<li><em>But:</em> ${x}</li>`).join("")}</ul>
+    <div class="controls">
+      <button class="btn primary" id="play">Play</button>
+      <button class="btn" id="reset">Reset</button>
+      <label class="slow"><input type="checkbox" id="slowmo" ${slow > 1 ? "checked" : ""}> slow-mo</label>
+    </div>`;
+  document.getElementById("play").onclick = play;
+  document.getElementById("reset").onclick = reset;
+  document.getElementById("slowmo").onchange = e => { slow = e.target.checked ? 2 : 1; };
+}
+function reset() { runId++; build(); VARIANTS[current].setup(); }
+async function play() {
+  reset();
+  const id = runId;
+  try { await wait(250, id); await VARIANTS[current].play(id); } catch (e) { if (e !== CANCEL) throw e; }
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  current = t.dataset.v;
+  document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x === t));
+  renderPanel(); reset();
+}));
+addEventListener("resize", () => { board.style.transform = camTransform(cam); });
+
+renderPanel();
+reset();
+const q = new URLSearchParams(location.search);
+if (q.get("v")) document.querySelector(`.tab[data-v="${q.get("v")}"]`)?.click();
+if (q.get("play")) play();
+</script>
+</body>
+</html>

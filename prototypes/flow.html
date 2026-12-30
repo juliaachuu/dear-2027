@@ -1,0 +1,1451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow — Harada board prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400&family=Reenie+Beanie&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F5ECDD;
+    --paper-2: #EFE4D2;
+    --page-edge: #E4D4BB;
+    --ink: #3E2E25;
+    --ink-soft: #7C6858;
+    --line: rgba(62, 46, 37, .16);
+    --outline: rgba(74, 52, 39, .55);
+    --terracotta: #C8714E;
+    --honey: #D9A441;
+    /* two type styles only: EB Garamond for print, Reenie Beanie for handwriting */
+    --serif: "EB Garamond", Georgia, serif;
+    --hand: "Reenie Beanie", cursive;
+    --t-lg: 31px;
+    --t-md: 19px;
+    --t-sm: 15px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { color: var(--ink); font-family: var(--serif); font-size: var(--t-md); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 60;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .23 0 0 0 0 .18 0 0 0 0 .16 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    opacity: .15; mix-blend-mode: multiply;
+  }
+
+  /* ---------- desk ---------- */
+  .desk { position: relative; min-height: 100vh; display: grid; place-items: center; padding: 96px 24px 110px; overflow: hidden;
+    background: repeating-linear-gradient(180deg, #B48759 0 120px, rgba(66,40,24,.55) 120px 123px, #AE8156 123px 243px, rgba(66,40,24,.55) 243px 246px); }
+  /* the desk is one composed illustration: it scales as a whole with the window (see fitScene) */
+  .scene { position: relative; width: min(1120px, 100%); zoom: var(--z, 1); }
+  .art { position: absolute; left: -340px; top: -220px; width: 1800px; height: 1100px; pointer-events: none; z-index: 1; overflow: visible; }
+  .art.top { z-index: 4; }
+  .grade { position: absolute; inset: 0; pointer-events: none; z-index: 30; mix-blend-mode: soft-light;
+    background:
+      radial-gradient(ellipse 60% 55% at 22% 6%, rgba(255, 214, 150, .42), transparent 70%),
+      radial-gradient(ellipse 110% 85% at 50% 45%, transparent 55%, rgba(50, 26, 10, .38)); }
+  .sepia { position: absolute; inset: 0; pointer-events: none; z-index: 29; background: rgba(214, 186, 146, .16); mix-blend-mode: multiply; }
+  .steam path { fill: none; stroke: rgba(255, 250, 240, .8); stroke-width: 6; stroke-linecap: round; filter: blur(3px); animation: rise 4.5s ease-in-out infinite; opacity: 0; }
+  .steam path:nth-child(2) { animation-delay: 1.5s; }
+  .steam path:nth-child(3) { animation-delay: 3s; }
+  @keyframes rise { 0% { opacity: 0; transform: translateY(14px); } 35% { opacity: .7; } 100% { opacity: 0; transform: translateY(-24px); } }
+  .bokeh { animation: twinkle 3.4s ease-in-out infinite; }
+  /* desk microinteractions: quiet, optional, never in the journal's way */
+  .art .hot { pointer-events: bounding-box; cursor: pointer; outline: none; }
+  .art .hot:focus-visible { outline: 2px solid #D9A441; outline-offset: 6px; }
+  #flameShape { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 2.6s ease-in-out infinite; }
+  #candle:hover #flameShape { animation-duration: .7s; }
+  @keyframes flicker { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(.94, 1.05) skewX(-2deg); } 60% { transform: scale(1.03, .96) skewX(2deg); } }
+  #coffeeLevel, #coffeeSheen { transition: rx .45s ease, ry .45s ease, cy .45s ease, opacity .35s; }
+  .steam { transition: opacity .6s; }
+  .steam.lean path { stroke-width: 8; animation-duration: 3s; }
+  .steam.gone { opacity: 0; }
+  #plant .leaf { transform-box: fill-box; transform-origin: 0% 50%; }
+  #plant.rustle .leaf { animation: sway .9s ease-in-out; }
+  #plant .leaf:nth-child(odd) { animation-delay: .06s; }
+  @keyframes sway { 30% { transform: rotate(-4deg); } 65% { transform: rotate(3deg); } }
+  #polaroid .lift { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .2s ease-out; }
+  #polaroid:hover .lift, #polaroid:focus-visible .lift { transform: translateY(-6px) rotate(2deg) scale(1.03); }
+  #polaroid .card { transform-box: fill-box; transform-origin: 50% 50%; }
+  @keyframes twinkle { 0%, 100% { opacity: .85; } 50% { opacity: .4; } }
+
+  /* ---------- the journal ---------- */
+  .journal {
+    position: relative; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; min-height: 660px; perspective: 2600px; border-radius: 5px;
+    box-shadow: 0 0 0 1.5px var(--outline), 0 2px 0 #E9DCC6, 0 3px 0 1.5px var(--outline), 0 30px 46px -18px rgba(40, 18, 6, .55), 14px 18px 26px rgba(40, 18, 6, .28);
+  }
+  .pg { position: relative; padding: 52px 56px 56px; min-width: 0; }
+  .pg.left, .leaf .back { border-radius: 5px 0 0 5px; background: radial-gradient(ellipse 90% 80% at 45% 45%, var(--paper) 60%, #EADBC3), linear-gradient(90deg, transparent 88%, var(--page-edge)); background-blend-mode: multiply; }
+  .pg.right, .leaf .front { border-radius: 0 5px 5px 0; background: radial-gradient(ellipse 90% 80% at 55% 45%, var(--paper) 60%, #EADBC3), linear-gradient(270deg, transparent 88%, var(--page-edge)); background-blend-mode: multiply; }
+  .pg::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: .35; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .25 0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  .leaf .face > .pg::after { display: none; }
+  .spine { position: absolute; left: 50%; top: 0; bottom: 0; width: 40px; translate: -50% 0; z-index: 25; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(80, 50, 30, .18) 44%, rgba(74, 52, 39, .45) 50%, rgba(80, 50, 30, .18) 56%, transparent); }
+  .ribbon { position: absolute; left: calc(50% + 18px); bottom: -46px; width: 14px; height: 70px; z-index: 1;
+    background: #B5533A; box-shadow: inset 0 0 0 1.5px rgba(74,52,39,.5); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); }
+  .folio { position: absolute; bottom: 20px; font-size: var(--t-sm); color: var(--ink-soft); }
+  .pg.left .folio { left: 56px; }
+  .pg.right .folio { right: 56px; }
+
+  /* which content each page shows */
+  .view { display: none; }
+  .pg.left[data-show="letter"] .view.letter,
+  .pg.left[data-show="board"] .view.boardpage,
+  .pg.right[data-show="intro"] .view.intro,
+  .pg.right[data-show="quad"] .view.quad,
+  .pg.right[data-show="done"] .view.done { display: block; }
+
+  /* the turning page */
+  .leaf { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; transform-origin: left center; transform-style: preserve-3d; z-index: 20; pointer-events: none; }
+  .leaf .face { position: absolute; inset: 0; backface-visibility: hidden; overflow: hidden; }
+  .leaf .face > .pg { position: absolute; inset: 0; background: none; }
+  .leaf .back { transform: rotateY(180deg); }
+  .leaf .shade { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+  .leaf .front .shade { background: linear-gradient(270deg, rgba(60, 35, 20, 0), rgba(60, 35, 20, .28)); }
+  .leaf .back .shade { background: linear-gradient(90deg, rgba(255, 245, 230, 0), rgba(60, 35, 20, .22)); }
+  .cover { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; z-index: 15; pointer-events: none; }
+  .cover.on-right { left: 50%; }
+  .under-shadow { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; z-index: 14; pointer-events: none; opacity: 0;
+    background: linear-gradient(90deg, rgba(40, 20, 8, .25), transparent 60%); }
+
+  /* ---------- page details ---------- */
+  .washi { position: absolute; height: 22px; opacity: .85; z-index: 4;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 6px, transparent 6px 12px), var(--tape, #D9A441);
+    clip-path: polygon(3% 0, 97% 0, 100% 20%, 97% 40%, 100% 60%, 97% 80%, 100% 100%, 3% 100%, 0 80%, 3% 60%, 0 40%, 3% 20%, 0 0); }
+  .deco { position: absolute; pointer-events: none; }
+  .deco svg { display: block; width: 100%; height: auto; }
+
+  /* ---------- spread 1, left: the letter ---------- */
+  .dear { font-family: var(--hand); font-size: 65px; line-height: 1; margin: 26px 0 18px; color: var(--ink); }
+  /* the user's own words are handwritten; the journal's questions are printed */
+  .goal-line { font-family: var(--hand); font-size: 36px; line-height: 1.15; color: var(--ink); margin: 0 0 18px; max-width: 420px; }
+  .intro-line { font-family: var(--hand); font-size: 34px; line-height: 1.25; color: var(--ink-soft); margin: 0; max-width: 400px; }
+  .goal-line .w { display: inline-block; white-space: nowrap; }
+  .goal-line .ch { display: inline-block; }
+  .flying-goal { position: fixed; z-index: 40; margin: 0; pointer-events: none; font-family: var(--hand); font-size: 36px; line-height: 1.15; color: var(--ink); white-space: nowrap; }
+  .step { display: flex; flex-direction: column; min-height: 552px; }
+  .ideas-bottom { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); }
+  /* rule: Back and Next always sit at the very bottom of the page, Back left, Next right */
+  .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 22px; min-height: 24px; }
+  .nav .hint { margin: 0 auto; }
+  .hand-inline { font-family: var(--hand); font-size: 1.25em; line-height: 1; color: var(--ink); }
+  .added.actions li { font-size: 26px; }
+  .block.can-jump { cursor: pointer; }
+  .block.can-jump:hover { outline: 1.5px solid rgba(62,46,37,.45); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  /* ---------- question pages (shared) ---------- */
+  .question { font-size: var(--t-lg); line-height: 1.2; font-weight: 400; margin: 0 0 8px; letter-spacing: -.005em; }
+  .helper { font-size: var(--t-md); color: var(--ink-soft); margin: 0 0 22px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .chip {
+    font: inherit; font-size: var(--t-sm); color: var(--ink); cursor: pointer;
+    padding: 6px 13px; border-radius: 999px; border: 1px solid rgba(59,47,42,.28); background: rgba(255,255,255,.45);
+    transition: background .2s, border-color .2s, transform .1s;
+  }
+  .chip:hover { background: #fff; border-color: rgba(59,47,42,.55); }
+  .chip:active { transform: translateY(1px); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .chip.add::before { content: "+ "; color: var(--ink-soft); }
+  .examples { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .examples button { all: unset; cursor: pointer; display: block; font-size: var(--t-md); padding: 6px 0; color: var(--ink); }
+  .examples button::before { content: "→ "; color: var(--terracotta); }
+  .examples button:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .write {
+    width: 100%; font: inherit; font-size: var(--t-md); color: var(--ink);
+    background: transparent; border: 0; border-bottom: 1.5px solid rgba(59,47,42,.4); padding: 8px 2px; outline: 0;
+  }
+  .write::placeholder { color: rgba(59,47,42,.42); }
+  .write.hand { font-family: var(--hand); font-size: 36px; line-height: 1.15; padding: 2px 2px 6px; }
+  .write:focus { border-bottom-color: var(--ink); }
+  .row { display: flex; align-items: center; gap: 22px; margin-top: 18px; flex-wrap: wrap; }
+  .link { all: unset; cursor: pointer; font-size: var(--t-sm); color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 1px; }
+  .link.quiet { color: var(--ink-soft); border-bottom-color: rgba(59,47,42,.3); }
+  .link[aria-disabled="true"] { opacity: .35; pointer-events: none; }
+  .hint { font-size: var(--t-sm); color: var(--ink-soft); }
+  .link:focus-visible, .chip:focus-visible, .examples button:focus-visible, .mm-cell:focus-visible, .x:focus-visible, .idea:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; border-radius: 4px; }
+
+  .added { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: 1fr; gap: 2px; max-width: 420px; }
+  .added li { display: flex; align-items: baseline; gap: 10px; font-family: var(--hand); font-size: 28px; line-height: 1.05; padding: 1px 0; }
+  .added .x { all: unset; cursor: pointer; margin-left: auto; color: var(--ink-soft); padding: 0 4px; }
+  .added .x:hover { color: var(--terracotta); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); translate: 0 -1px; }
+
+  /* ---------- spread 2, left: the board ---------- */
+  .stage { position: relative; width: 100%; max-width: 460px; aspect-ratio: 1; overflow: hidden; container-type: inline-size; }
+  .board { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.2cqi; transform-origin: 0 0; }
+  .threads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
+  .threads path { fill: none; stroke: var(--ink); stroke-opacity: .5; stroke-width: 1.2; stroke-linecap: round; }
+  .block { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: .6cqi; padding: .6cqi; border-radius: 1.2cqi; transition: background-color .9s, box-shadow .9s, outline-color .6s; }
+  .block.off { outline: 1px dashed rgba(59,47,42,.24); outline-offset: -1px; }
+  .block.washed { background: color-mix(in oklab, var(--c) 16%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 35%, transparent); }
+  .block.center.lit { box-shadow: 0 0 0 1px rgba(59,47,42,.28); background: rgba(255,255,255,.35); outline-color: transparent; }
+  .cell {
+    position: relative; border-radius: .8cqi; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: .5cqi; overflow: hidden; font-size: max(6px, 1.45cqi); line-height: 1.15;
+    background: rgba(255,255,255,.6); box-shadow: 0 0 0 1px var(--line);
+  }
+  .cell.hidden { opacity: 0; }
+  .cell.empty::after { content: ""; width: 3px; height: 3px; border-radius: 50%; background: rgba(59,47,42,.22); }
+  .cell .txt { position: relative; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .cell .w { display: inline-block; white-space: nowrap; }
+  .cell .ch { display: inline-block; }
+  .cell.goal { font-size: max(7px, 1.65cqi); background: #FFFBF4; box-shadow: 0 0 0 1.5px var(--ink); }
+  .cell.pillar, .cell.echo { background: color-mix(in oklab, var(--c) 42%, #FFF8EE); box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 70%, var(--ink)); }
+  .cell.empty.pillar { background: rgba(255,255,255,.4); box-shadow: 0 0 0 1px var(--line); }
+  .cell.empty.echo { background: transparent; box-shadow: none; }
+  .cell.empty.echo::after { display: none; }
+
+  /* ---------- spread 2, right: the quadrant ---------- */
+  .ideas-label { font-size: var(--t-sm); color: var(--ink-soft); margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; }
+  .count { margin-left: auto; }
+  .idea {
+    font: inherit; font-size: var(--t-sm); color: var(--ink); cursor: pointer; padding: 7px 13px 7px 11px; border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--c) 55%, transparent); background: color-mix(in oklab, var(--c) 18%, #FFFAF2);
+    transition: background .2s, transform .1s;
+  }
+  .idea::before { content: "+ "; color: var(--ink-soft); }
+  .idea:hover { background: color-mix(in oklab, var(--c) 32%, #FFFAF2); }
+  .ghost-line { display: inline-block; width: var(--w); height: 11px; margin: 9px 0; border-radius: 3px; background: rgba(62,46,37,.08); animation: breathe 1.4s ease-in-out infinite; }
+  .idea.ghost { color: transparent; pointer-events: none; width: var(--w); border-color: transparent; background: rgba(59,47,42,.07); animation: breathe 1.4s ease-in-out infinite; }
+  .idea.ghost::before { content: ""; }
+  @keyframes breathe { 50% { opacity: .45; } }
+
+
+  /* ---------- how this works ---------- */
+  .how {
+    position: fixed; top: 18px; right: 22px; z-index: 65; cursor: pointer;
+    font: inherit; font-size: var(--t-sm); color: var(--ink); background: var(--paper);
+    border: 0; border-radius: 999px; padding: 8px 16px;
+    box-shadow: 0 0 0 1.5px var(--outline), 0 6px 14px rgba(40, 18, 6, .3);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .how:hover { transform: translateY(-1px); box-shadow: 0 0 0 1.5px var(--outline), 0 9px 18px rgba(40, 18, 6, .34); }
+  .how:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; }
+  .how-dialog {
+    width: min(700px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto;
+    border: 0; padding: 44px 52px 40px; border-radius: 6px; color: var(--ink);
+    font-family: var(--serif); font-size: var(--t-md); line-height: 1.5;
+    background: radial-gradient(ellipse 90% 80% at 50% 40%, var(--paper) 60%, #EADBC3);
+    box-shadow: 0 0 0 1.5px var(--outline), 0 40px 80px rgba(30, 12, 4, .5);
+  }
+  .how-dialog[open] { animation: lift .35s cubic-bezier(.2,.7,.2,1); }
+  .how-dialog::backdrop { background: rgba(40, 22, 10, .45); }
+  @keyframes lift { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .how-dialog h2 { font-size: var(--t-lg); font-weight: 400; margin: 0 0 12px; line-height: 1.2; }
+  .how-dialog h3 { font-size: var(--t-md); font-weight: 400; margin: 28px 0 6px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .how-dialog p, .how-dialog li { color: var(--ink-soft); margin: 0 0 10px; }
+  .how-dialog ol { margin: 0; padding-left: 22px; }
+  .how-dialog .close { all: unset; cursor: pointer; position: absolute; top: 16px; right: 20px; font-size: 26px; line-height: 1; color: var(--ink-soft); padding: 4px 8px; }
+  .how-dialog .close:hover { color: var(--ink); }
+  .how-dialog .close:focus-visible { outline: 2px solid var(--terracotta); border-radius: 4px; }
+  .ohtani { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 18px 0 8px; }
+  .ohtani figure { margin: 0; width: 220px; }
+  .ohtani figcaption { font-size: var(--t-sm); color: var(--ink-soft); text-align: center; margin-top: 8px; }
+  .mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 4px; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); }
+  .mini span {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 3px;
+    font-size: 12px; line-height: 1.12; color: var(--ink); border-radius: 4px;
+    background: rgba(255,255,255,.6); box-shadow: 0 0 0 1px var(--line);
+  }
+  .mini .heart { background: #FFFBF4; box-shadow: 0 0 0 1.5px var(--ink); }
+  .mini .luck { background: color-mix(in oklab, #9CAF88 42%, #FFF8EE); box-shadow: 0 0 0 1px color-mix(in oklab, #9CAF88 70%, var(--ink)); }
+  .mini.luckbox { background: color-mix(in oklab, #9CAF88 16%, transparent); }
+  .ohtani .arrow { width: 54px; flex: none; }
+  .how-dialog .row { margin-top: 26px; }
+
+  /* ---------- prototype controls ---------- */
+  .proto {
+    position: fixed; left: 50%; bottom: 18px; translate: -50% 0; z-index: 70; display: flex; gap: 8px; align-items: center;
+    background: rgba(43, 33, 29, .92); color: #F6EEE1; padding: 6px; border-radius: 999px; font-size: 13px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25); max-width: calc(100vw - 24px);
+  }
+  .proto button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+  .proto button:hover { background: rgba(255,255,255,.1); }
+  .proto button[aria-pressed="true"] { background: #F6EEE1; color: var(--ink); }
+  .proto button:focus-visible { outline: 2px solid var(--honey); }
+
+  @media (prefers-reduced-motion: reduce) { .bokeh, .steam path, .idea.ghost, .ghost-line, #flameShape, #plant.rustle .leaf { animation: none; } .steam path { opacity: .4; } }
+
+  @media (max-width: 860px) {
+    .desk { padding: 70px 12px 120px; place-items: start center; }
+    .journal { grid-template-columns: 1fr; min-height: 0; }
+    .pg { padding: 28px 20px 44px; }
+    .pg.left, .pg.right { background: var(--paper); }
+    .pg.left { border-radius: 6px 6px 0 0; padding-bottom: 8px; }
+    .pg.right { border-radius: 0 0 6px 6px; }
+    .pg.left .folio { display: none; }
+    .pg.right .folio { right: 20px; }
+    .spine, .ribbon { display: none; }
+    .dear { font-size: 48px; margin: 4px 0 10px; }
+    .goal-line, .write.hand, .flying-goal { font-size: 30px; }
+    .goal-line { margin-bottom: 18px; }
+    .step { min-height: 0; }
+    .ideas-bottom { margin-top: 28px; }
+    .examples { grid-template-columns: 1fr; }
+    :root { --t-lg: 26px; }
+    .stage { margin: 0 auto; }
+    .hide-sm { display: none !important; }
+    .added { grid-template-columns: 1fr; }
+    .how { top: 12px; right: 12px; }
+    .how-dialog { padding: 36px 22px 28px; }
+    .ohtani { flex-direction: column; gap: 6px; }
+    .ohtani .arrow { rotate: 90deg; width: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="pressed" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+  </filter>
+  <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5"/>
+  </filter>
+  <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+  <radialGradient id="tea" cx="45%" cy="42%" r="60%"><stop offset="0" stop-color="#B9743F"/><stop offset="1" stop-color="#7A4221"/></radialGradient>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4D9B4"/><stop offset="1" stop-color="#E7B78A"/></linearGradient>
+</svg>
+
+<div class="desk">
+
+  <div class="scene">
+    <!-- desk + objects, drawn with ink outlines, grain and a light from the top left -->
+    <svg class="art" viewBox="0 0 1800 1100" aria-hidden="true">
+      <defs>
+        <!-- wobbly hand-drawn edges plus a brown pencil grain clipped to each shape -->
+        <filter id="drawn" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="3" result="warp"/>
+          <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="wob"/>
+          <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="8" result="n"/>
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 .28  0 0 0 0 .18  0 0 0 0 .1  0 0 0 .7 -.22" result="nn"/>
+          <feComposite in="nn" in2="wob" operator="in" result="grain"/>
+          <feMerge><feMergeNode in="wob"/><feMergeNode in="grain"/></feMerge>
+        </filter>
+        <filter id="cast" x="-20%" y="-20%" width="150%" height="150%">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="7"/>
+          <feOffset dx="14" dy="16"/>
+          <feComponentTransfer><feFuncA type="linear" slope=".38"/></feComponentTransfer>
+          <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="soft" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+        <radialGradient id="coffee" cx="42%" cy="40%" r="65%"><stop offset="0" stop-color="#9A5A32"/><stop offset="1" stop-color="#5C3119"/></radialGradient>
+        <radialGradient id="flame" cx="50%" cy="65%" r="60%"><stop offset="0" stop-color="#FFF4D0"/><stop offset=".6" stop-color="#FFD27A"/><stop offset="1" stop-color="#F2A44A"/></radialGradient>
+        <radialGradient id="candleGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="rgba(255,210,130,.55)"/><stop offset="1" stop-color="rgba(255,210,130,0)"/></radialGradient>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2D7AE"/><stop offset="1" stop-color="#E6B488"/></linearGradient>
+      </defs>
+
+      <g id="planks" filter="url(#drawn)"></g>
+
+      <g stroke="#4A3427" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+
+        <!-- record player, three-quarter view -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(-40 150) rotate(-7)" id="record">
+          <rect x="0" y="16" width="360" height="330" rx="18" fill="#5A3A25"/>
+          <rect x="0" y="0" width="360" height="330" rx="18" fill="#7C5336"/>
+          <path d="M14 300 V30 Q14 14 30 14 H330" fill="none" stroke="rgba(255,226,190,.25)" stroke-width="3"/>
+          <ellipse cx="165" cy="170" rx="148" ry="140" fill="#2B2422"/>
+          <ellipse cx="165" cy="170" rx="138" ry="130" fill="#1C1716" stroke-width="1.5"/>
+          <g fill="none" stroke="#3B3330" stroke-width="1.1">
+            <ellipse cx="165" cy="170" rx="124" ry="117"/><ellipse cx="165" cy="170" rx="110" ry="104"/><ellipse cx="165" cy="170" rx="96" ry="91"/><ellipse cx="165" cy="170" rx="82" ry="78"/><ellipse cx="165" cy="170" rx="68" ry="65"/>
+          </g>
+          <path d="M60 110 A130 122 0 0 1 220 50" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="12"/>
+          <path d="M250 260 A130 122 0 0 1 120 292" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="8"/>
+          <g id="recordLabel">
+          <ellipse cx="165" cy="170" rx="48" ry="46" fill="#DDB75C" stroke-width="1.6"/>
+          <path d="M140 160 H190 M146 172 H184" stroke="rgba(74,52,39,.55)" stroke-width="1.4"/>
+          <circle cx="165" cy="170" r="4" fill="#4A3427" stroke="none"/>
+          </g>
+          <g id="tonearm">
+          <path d="M318 58 L292 210 L262 240" fill="none" stroke-width="11"/>
+          <path d="M318 58 L292 210 L262 240" fill="none" stroke="#E9E1D5" stroke-width="6.5"/>
+          <rect x="246" y="228" width="26" height="34" rx="4" fill="#D3C8B8" transform="rotate(38 259 245)"/>
+          <rect x="252" y="250" width="10" height="7" fill="#B5533A" stroke-width="1.2" transform="rotate(38 257 253)"/>
+          </g>
+          <circle cx="318" cy="58" r="23" fill="#DDD3C4"/><circle cx="318" cy="58" r="9" fill="#AFA190"/>
+          <circle cx="318" cy="292" r="17" fill="#DDD3C4"/><circle cx="276" cy="302" r="7" fill="#C8714E"/>
+        </g></g>
+
+        <!-- postcards tucked under the journal -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(500 70) rotate(6)">
+          <rect x="18" y="10" width="200" height="140" rx="4" fill="#8FA3B0"/>
+          <rect x="6" y="4" width="200" height="140" rx="4" fill="#E9DCC6"/>
+          <rect x="0" y="0" width="200" height="140" rx="4" fill="#F6EEDF"/>
+          <g stroke-width="1.3">
+            <path d="M60 120 C 62 90, 70 70, 78 52 M100 120 C 100 92, 104 72, 112 50 M140 120 C 138 96, 132 80, 128 62" fill="none" stroke="#6F7D4E"/>
+            <path d="M70 92 c -14 -4 -20 -14 -18 -22 c 10 2 18 10 18 22z M108 86 c 14 -6 22 -4 24 -12 c -12 -2 -20 4 -24 12z" fill="#93A774"/>
+            <g fill="#E3A4A0"><circle cx="78" cy="44" r="8"/><circle cx="88" cy="50" r="8"/><circle cx="70" cy="52" r="8"/><circle cx="80" cy="58" r="8"/></g>
+            <circle cx="79" cy="51" r="4" fill="#B5533A"/>
+            <g fill="#E3A4A0"><circle cx="112" cy="40" r="7"/><circle cx="121" cy="46" r="7"/><circle cx="105" cy="47" r="7"/><circle cx="114" cy="53" r="7"/></g>
+            <circle cx="113" cy="46" r="3.5" fill="#B5533A"/>
+            <circle cx="128" cy="58" r="6" fill="#F3D36B"/>
+          </g>
+        </g></g>
+
+        <!-- watercolour palette and brush -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(1500 380) rotate(10)">
+          <rect x="0" y="0" width="232" height="112" rx="10" fill="#D6CAB9"/>
+          <rect x="9" y="9" width="214" height="94" rx="6" fill="#EEE6D9" stroke-width="1.5"/>
+          <g stroke-width="1.4" id="pans"></g>
+          <g transform="translate(20 140) rotate(-6)">
+            <rect x="0" y="0" width="190" height="10" rx="5" fill="#3F5C4B"/>
+            <rect x="188" y="-1" width="26" height="12" fill="#CFC6B8"/>
+            <path d="M214 -2 C 232 0, 240 5, 248 5 C 240 6, 232 11, 214 12 Z" fill="#8A5A3C"/>
+            <path d="M236 3 C 242 4, 246 5, 248 5 C 245 6, 241 7, 236 8 Z" fill="#C8714E" stroke-width="1"/>
+          </g>
+        </g></g>
+
+        <!-- mug, three-quarter view -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(1480 140)" id="mug">
+          <ellipse cx="112" cy="160" rx="106" ry="60" fill="#EDE3D2"/>
+          <ellipse cx="112" cy="156" rx="72" ry="38" fill="#E2D4BE" stroke-width="1.4"/>
+          <path d="M178 104 C 226 100, 228 158, 172 160" fill="none" stroke-width="15"/>
+          <path d="M178 104 C 226 100, 228 158, 172 160" fill="none" stroke="#F6EFE3" stroke-width="9"/>
+          <path d="M42 98 L50 178 Q112 210 174 178 L182 98 Z" fill="#F6EFE3"/>
+          <path d="M140 104 L150 184 Q166 182 174 178 L182 98 Z" fill="rgba(120,86,58,.16)" stroke="none"/>
+          <path d="M94 150 c -8 -10 -20 -2 -12 8 l 12 12 l 12 -12 c 8 -10 -4 -18 -12 -8z" fill="#9CAF88" stroke-width="1.4"/>
+          <ellipse cx="112" cy="98" rx="70" ry="25" fill="#FAF5EC"/>
+          <ellipse id="coffeeLevel" cx="112" cy="100" rx="60" ry="19" fill="url(#coffee)" stroke-width="1.4"/>
+          <ellipse id="coffeeSheen" cx="96" cy="95" rx="15" ry="5" fill="rgba(255,255,255,.35)" stroke="none"/>
+        </g></g>
+
+        <!-- candle in a glass -->
+        <g transform="translate(1540 560)">
+          <circle id="candleGlowC" cx="42" cy="20" r="90" fill="url(#candleGlow)" stroke="none" pointer-events="none"/>
+          <g filter="url(#cast)"><g filter="url(#drawn)" id="candle">
+            <path d="M6 30 V112 Q6 124 18 124 H66 Q78 124 78 112 V30" fill="rgba(255,250,240,.28)"/>
+            <path d="M10 66 V110 Q10 120 20 120 H64 Q74 120 74 110 V66 Z" fill="#F3E7D2" stroke-width="1.5"/>
+            <ellipse cx="42" cy="66" rx="32" ry="9" fill="#FBF3E3" stroke-width="1.5"/>
+            <ellipse cx="42" cy="30" rx="36" ry="10" fill="none"/>
+            <path d="M42 64 V54" stroke-width="1.6"/>
+            <path id="flameShape" d="M42 52 C 34 42, 38 30, 42 22 C 46 30, 50 42, 42 52 Z" fill="url(#flame)" stroke="#C8714E" stroke-width="1.2"/>
+            <path id="smoke" d="M42 50 C 36 38, 48 28, 40 14 S 46 -4, 40 -16" fill="none" stroke="rgba(150,140,130,.6)" stroke-width="3" opacity="0"/>
+            <path d="M20 44 V100" stroke="rgba(255,255,255,.55)" stroke-width="3"/>
+          </g></g>
+        </g>
+
+        <!-- plant, three-quarter view -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(1520 760)" id="plant"></g></g>
+
+        <!-- polaroid -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(170 400) rotate(-9)" id="polaroid">
+          <g class="lift"><g class="card">
+          <g class="front">
+          <rect x="0" y="0" width="160" height="190" rx="3" fill="#FBF7EF"/>
+          <rect x="12" y="12" width="136" height="128" fill="url(#sky)" stroke-width="1.5"/>
+          <circle cx="106" cy="50" r="14" fill="#F4C66E" stroke-width="1.4"/>
+          <path d="M12 140 V100 L48 68 L80 104 L110 80 L148 112 V140 Z" fill="#8FA3B0" stroke-width="1.4"/>
+          <path d="M12 140 V118 Q46 98 80 122 Q114 104 148 124 V140 Z" fill="#7E9461" stroke-width="1.4"/>
+          <g fill="#D98A4E" stroke-width="1.1"><circle cx="30" cy="124" r="7"/><circle cx="128" cy="126" r="6"/></g>
+          <path d="M40 166 C 60 160, 80 170, 100 164 S 126 166, 132 164" fill="none" stroke="rgba(74,52,39,.5)" stroke-width="1.4"/>
+          <rect x="52" y="-12" width="60" height="22" fill="rgba(156,175,136,.8)" stroke-width="1.2" transform="rotate(-4 82 0)"/>
+                  </g>
+          <g class="back" opacity="0">
+            <rect x="0" y="0" width="160" height="190" rx="3" fill="#F7F0E4"/>
+            <text font-family="Reenie Beanie, cursive" font-size="26" fill="#3E2E25" stroke="none">
+              <tspan x="20" y="62">summer, '26.</tspan><tspan x="20" y="94">the year I</tspan><tspan x="20" y="122">slowed down.</tspan><tspan x="64" y="164">— J</tspan>
+            </text>
+          </g>
+          </g></g>
+        </g></g>
+
+        <!-- glasses -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(90 600) rotate(16)">
+          <path d="M24 48 L-8 14 M214 48 L246 14" fill="none" stroke-width="5"/>
+          <ellipse cx="66" cy="62" rx="44" ry="40" fill="rgba(210,226,232,.28)" stroke-width="6"/>
+          <ellipse cx="174" cy="62" rx="44" ry="40" fill="rgba(210,226,232,.28)" stroke-width="6"/>
+          <path d="M108 54 Q120 40 132 54" fill="none" stroke-width="5"/>
+          <path d="M42 42 A30 28 0 0 1 72 32 M150 42 A30 28 0 0 1 180 32" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3"/>
+        </g></g>
+
+        <!-- books -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(10 1010) rotate(-6) scale(.85)">
+          <rect x="0" y="40" width="290" height="22" fill="#F1E7D6"/>
+          <path d="M6 46 H284 M6 52 H284 M6 58 H284" stroke="rgba(74,52,39,.3)" stroke-width="1"/>
+          <rect x="0" y="-150" width="290" height="190" rx="4" fill="#8FA3B0"/>
+          <rect x="30" y="-110" width="120" height="34" rx="2" fill="#EFE6D6" stroke-width="1.4"/>
+          <rect x="40" y="-60" width="270" height="18" fill="#F1E7D6" transform="rotate(4 40 -60)"/>
+          <rect x="40" y="-230" width="270" height="172" rx="4" fill="#C8714E" transform="rotate(4 40 -60)"/>
+          <path d="M80 -190 H200" stroke="rgba(255,240,220,.7)" stroke-width="3" transform="rotate(4 40 -60)"/>
+        </g></g>
+
+        <!-- pencils -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(330 960) rotate(-22)">
+          <polygon points="34,6 34,24 4,15" fill="#E8C9A0"/><polygon points="12,12.6 12,17.4 4,15" fill="#4A3427" stroke-width="1"/>
+          <rect x="34" y="6" width="232" height="18" fill="#D9A441"/><rect x="266" y="5" width="15" height="20" fill="#C9C0B2"/><rect x="281" y="5.5" width="15" height="19" rx="3" fill="#D4A5A0"/>
+          <g transform="translate(30 34)">
+            <polygon points="34,6 34,22 6,14" fill="#E8C9A0"/><polygon points="12,12 12,16 6,14" fill="#4A3427" stroke-width="1"/>
+            <rect x="34" y="6" width="200" height="16" fill="#7E9461"/>
+          </g>
+        </g></g>
+      </g>
+
+      <!-- only visible on wide windows -->
+      <g stroke="#4A3427" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(1900 560) rotate(18)">
+          <path d="M40 150 C 30 40, 230 40, 220 150" fill="none" stroke-width="20"/>
+          <path d="M40 150 C 30 40, 230 40, 220 150" fill="none" stroke="#E9DFCF" stroke-width="13"/>
+          <ellipse cx="44" cy="170" rx="44" ry="52" fill="#E9DFCF"/><ellipse cx="44" cy="172" rx="30" ry="37" fill="#CDBFAA" stroke-width="1.6"/>
+          <ellipse cx="216" cy="170" rx="44" ry="52" fill="#E9DFCF"/><ellipse cx="216" cy="172" rx="30" ry="37" fill="#CDBFAA" stroke-width="1.6"/>
+          <path d="M20 150 A40 46 0 0 1 50 124 M192 150 A40 46 0 0 1 222 124" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="3"/>
+        </g></g>
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(-400 520) rotate(-12)">
+          <rect x="0" y="0" width="260" height="170" rx="4" fill="#F1E6D2"/>
+          <path d="M0 0 L130 92 L260 0" fill="none" stroke-width="1.8"/>
+          <path d="M0 170 L104 76 M260 170 L156 76" fill="none" stroke-width="1.4" stroke="rgba(74,52,39,.5)"/>
+          <rect x="196" y="18" width="46" height="54" fill="#E3A4A0" stroke-width="1.6"/>
+          <rect x="203" y="25" width="32" height="40" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <circle cx="130" cy="92" r="16" fill="#B5533A" stroke-width="1.6"/>
+        </g></g>
+        <g filter="url(#drawn)">
+          <g transform="translate(-300 820) rotate(20)"><circle r="9" fill="#FBF6EC"/><circle r="3.5" fill="#E0B14A"/></g>
+          <g transform="translate(2260 380)"><circle r="8" fill="#E3A4A0"/><circle r="3" fill="#B5533A"/></g>
+          <g transform="translate(2120 940)"><circle r="9" fill="#FBF6EC"/><circle r="3.5" fill="#E0B14A"/></g>
+        </g>
+      </g>
+
+      <!-- fairy lights draped across the top of the desk -->
+      <g id="lights"></g>
+    </svg>
+
+    <!-- small things that overlap the journal's edge -->
+    <svg class="art top" viewBox="0 0 1800 1100" aria-hidden="true">
+      <g id="flowersTop" filter="url(#drawn)" stroke="#4A3427" stroke-linejoin="round"></g>
+      <g class="steam" id="steam" transform="translate(1555 40)">
+        <path d="M30 170 C 15 140, 50 120, 32 92 S 44 52, 34 30"/>
+        <path d="M58 170 C 44 142, 78 122, 60 96 S 72 58, 62 36"/>
+        <path d="M86 170 C 70 140, 104 120, 86 92 S 98 52, 88 30"/>
+      </g>
+    </svg>
+
+    <!-- the journal -->
+    <div class="journal" id="journal">
+      <div class="spine"></div>
+      <div class="ribbon"></div>
+
+      <section class="pg left" id="left" data-show="letter">
+        <!-- spread 1, left page: the question (and, once written, the goal) -->
+        <div class="view letter">
+          <div class="washi" style="--tape:#9CAF88; width:96px; top:18px; left:44px; rotate:-6deg"></div>
+          <div class="dear">Dear 2027,</div>
+          <p class="intro-line">Let's set one big goal for the year and figure out the small steps to get there.</p>
+          <!-- coffee ring, bottom left -->
+          <div class="deco hide-sm" style="width:96px; left:40px; bottom:52px">
+            <svg viewBox="0 0 100 100" aria-hidden="true" filter="url(#rough)">
+              <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(140,90,50,.2)" stroke-width="5"/>
+              <path d="M18 62 A38 38 0 0 1 30 20" fill="none" stroke="rgba(140,90,50,.14)" stroke-width="3"/>
+            </svg>
+          </div>
+          <!-- pressed daisy taped to the corner -->
+          <div class="deco hide-sm" id="sprig" style="width:66px; right:58px; bottom:62px; rotate:14deg; z-index:3"></div>
+          <div class="washi hide-sm" style="--tape:#D4A5A0; width:76px; right:44px; bottom:104px; rotate:-18deg"></div>
+        </div>
+
+        <!-- spread 2: the board -->
+        <div class="view boardpage">
+          <div class="stage" id="stage"><div class="board" id="board"></div></div>
+          <div class="deco hide-sm" style="width:110px; left:20px; bottom:30px">
+            <svg viewBox="0 0 100 100" aria-hidden="true" filter="url(#rough)">
+              <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(140,90,50,.15)" stroke-width="5"/>
+            </svg>
+          </div>
+        </div>
+        <div class="folio" id="folioL">1</div>
+      </section>
+
+      <section class="pg right" id="right" data-show="intro">
+
+        <!-- spread 1, right page: where you write, with ideas at the bottom -->
+        <div class="view intro">
+          <div class="step" id="stepGoal">
+            <h1 class="question">What's your biggest goal?</h1>
+            <p class="helper">Think big. Details come later.</p>
+            <input class="write hand" id="goalInput" placeholder="Write it here" aria-label="Your biggest goal" maxlength="40">
+            <div class="ideas-bottom">
+              <div class="ideas-label">Ideas</div>
+              <ul class="examples" id="examples"></ul>
+            </div>
+            <div class="nav"><span></span><button class="link" id="goalNext">Next →</button></div>
+          </div>
+
+          <div class="step" id="stepSubs" hidden>
+            <p class="goal-line" id="lGoal"></p>
+            <h2 class="question">What would make it happen?</h2>
+            <p class="helper">Up to eight.</p>
+            <input class="write hand" id="subInput" placeholder="Write one here" aria-label="Add a sub-goal" maxlength="22">
+            <ol class="added" id="added"></ol>
+            <div class="ideas-bottom">
+              <div class="ideas-label">Ideas</div>
+              <ul class="examples" id="subChips"></ul>
+            </div>
+            <div class="nav">
+              <button class="link quiet" id="editGoal">Back</button>
+              <span class="hint" id="subsHint"></span>
+              <button class="link" id="turn" aria-disabled="true">Turn the page →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- spread 2: the quadrant -->
+        <div class="view quad">
+          <div class="step" id="quadBody">
+            <h2 class="question" id="qText"></h2>
+            <input class="write hand" id="actionInput" placeholder="Write one here" aria-label="Add an action" maxlength="40">
+            <ol class="added actions" id="actionList"></ol>
+            <div class="ideas-bottom">
+              <div class="ideas-label">Ideas <button class="link quiet" id="more">More ideas</button></div>
+              <ul class="examples" id="ideas"></ul>
+            </div>
+            <div class="nav">
+              <button class="link quiet" id="qBack">Back</button>
+              <span class="hint" id="count"></span>
+              <button class="link" id="next"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- the whole board -->
+        <div class="view done">
+          <div class="step">
+            <h2 class="question">There it is.</h2>
+            <p class="helper">Your 2027, on one page.</p>
+            <div class="nav" style="margin-top: auto">
+              <button class="link quiet" id="keep">Back</button>
+              <button class="link" aria-disabled="true">Save (soon)</button>
+            </div>
+          </div>
+        </div>
+        <div class="folio" id="folioR">2</div>
+      </section>
+    </div>
+  </div>
+  <div class="sepia"></div>
+  <div class="grade"></div>
+</div>
+
+<button class="how" id="howBtn" aria-haspopup="dialog">How this works</button>
+
+<dialog class="how-dialog" id="how" aria-labelledby="howTitle">
+  <button class="close" id="howX" aria-label="Close">×</button>
+  <h2 id="howTitle">How this works</h2>
+  <p>This journal uses the Harada method, from Japanese coach Takashi Harada. One big goal sits in the middle. Eight areas surround it, and each area gets eight small actions. That's 64 steps toward one goal.</p>
+
+  <h3>Shohei Ohtani's chart</h3>
+  <p>At 16, the future baseball star made one in high school. His goal: be the top draft pick of eight pro teams.</p>
+  <div class="ohtani">
+    <figure>
+      <div class="mini" aria-label="Ohtani's goal and eight areas">
+        <span>Body</span><span>Control</span><span>Sharp&shy;ness</span>
+        <span class="luck">Luck</span><span class="heart">Top pick of 8 teams</span><span>Speed 160 km/h</span>
+        <span>Charac&shy;ter</span><span>Mental strength</span><span>Pitch variety</span>
+      </div>
+      <figcaption>His goal and eight areas</figcaption>
+    </figure>
+    <svg class="arrow" viewBox="0 0 60 30" fill="none" stroke="#4A3427" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+      <path d="M4 18 C 16 6, 30 26, 44 14 C 48 11, 51 12, 54 14"/><path d="M47 8 L55 14 L46 19"/>
+    </svg>
+    <figure>
+      <div class="mini luckbox" aria-label="Small actions Ohtani wrote under luck">
+        <span>Greet people</span><span>Pick up trash</span><span>Clean my room</span>
+        <span>Read books</span><span class="luck">Luck</span><span>Treat gear with care</span>
+        <span>Be worth rooting for</span><span>Think positive</span><span>Respect umpires</span>
+      </div>
+      <figcaption>What he wrote under luck</figcaption>
+    </figure>
+  </div>
+
+  <h3>Here</h3>
+  <ol>
+    <li>Write one big goal.</li>
+    <li>Name up to eight areas.</li>
+    <li>Turn the page and fill each square with small steps.</li>
+  </ol>
+  <div class="row"><button class="link" id="howGo">Got it →</button></div>
+</dialog>
+
+<div class="proto" role="toolbar" aria-label="Prototype controls">
+  <button id="pRestart">Restart</button>
+  <button id="pSkip">Skip to board</button>
+  <button id="pFlip" aria-pressed="false">Page turn per square</button>
+</div>
+
+<script>
+// ---------- content ----------
+const COLORS = ["#9CAF88", "#C8714E", "#D9A441", "#8FA3B0", "#8C6A7C", "#6F7D4E", "#B88A6A", "#D4A5A0"];
+const RING = [0, 1, 2, 5, 8, 7, 6, 3]; // sub-goal i lives at centre-block position RING[i], and owns outer block RING[i]
+const SLOTS = [0, 1, 2, 5, 8, 7, 6, 3];
+const THEMES = {
+  "health & energy":   { goals: ["A strong, healthy year", "Feel good in my body", "More energy, less burnout"], subs: ["Sleep", "Move", "Eat well", "Strength", "Stress less", "Rest days", "Check-ups", "Outdoors"] },
+  "career & craft":    { goals: ["Get really good at what I do", "Work I'm proud of", "A braver career year"], subs: ["Skills", "Portfolio", "Network", "Mentors", "Side project", "Speak up", "Focus time", "Rest"] },
+  "love & connection": { goals: ["Closer to the people I love", "A year of real friendships", "Show up for my family"], subs: ["Family", "Friends", "Partner", "Letters", "Hosting", "Listening", "New people", "Me time"] },
+  "money & security":  { goals: ["Feel calm about money", "Build a safety net", "Spend on what matters"], subs: ["Budget", "Savings", "Debt", "Investing", "Spending", "Income", "Generosity", "Learn"] },
+  "creativity":        { goals: ["Make things every week", "Finish what I start", "A more creative life"], subs: ["Daily practice", "Sharing", "Learn", "Tools", "Community", "Inspiration", "Finish", "Play"] },
+  "calm & balance":    { goals: ["A calmer, slower year", "Feel at home in my own life", "Make room for rest"], subs: ["Sleep", "Move", "Eat well", "Unplug", "People", "Learn", "Money", "Create"] },
+  "growth & learning": { goals: ["Keep learning, always", "Become more confident", "Try new things"], subs: ["Read", "Courses", "Languages", "Mentors", "Travel", "Journal", "Teach", "Experiments"] },
+  "adventure":         { goals: ["See more of the world", "Say yes to adventure", "A year of firsts"], subs: ["Travel", "Outdoors", "Firsts", "Savings", "Fitness", "Friends", "Photos", "Local gems"] },
+};
+// Mocked AI ideas. Same shape the real /api/suggest will return; no API key is used.
+const POOLS = {
+  sleep: ["Lights out 10:30", "No phone in bed", "Same wake time", "Cool, dark room", "Wind-down tea", "Read before bed", "No coffee after 2", "Morning light", "Sunset alarm"],
+  move: ["8k steps a day", "Yoga Sundays", "Stairs, always", "Run 3× a week", "Desk stretches", "Bike to work", "Try a dance class", "Hike monthly", "Walking meetings"],
+  "eat well": ["Cook 4 nights", "Veg at every meal", "Pack lunch", "Carry a bottle", "Fruit, not chips", "Sunday meal prep", "Less takeout", "1 new recipe a week"],
+  unplug: ["Phone-free mornings", "No socials weekdays", "Grayscale screen", "Under 2h screen time", "Analog alarm", "Tech-free dinners", "Delete 3 apps", "Offline Sundays"],
+  people: ["Call mum weekly", "Monthly dinner club", "Write letters", "Say yes more", "A trip with friends", "Remember birthdays", "Host game night", "Check in on friends"],
+  learn: ["Read 20 books", "Japanese, 10 min", "A course a quarter", "Get a library card", "Podcast walks", "Museum monthly", "Teach someone", "Journal lessons"],
+  money: ["Budget Sundays", "Auto-save 15%", "No-spend weeks", "Cancel unused subs", "Emergency fund", "Track spending", "Learn investing", "Gift with care"],
+  create: ["Sketch daily", "Shoot film", "Finish 1 project", "Pottery class", "Sunday pages", "Share my work", "Make a zine", "Balcony garden"],
+};
+const generic = t => [`10 minutes of ${t} a day`, `Book time for ${t}`, `Ask a friend to join`, `Read one thing on ${t}`, `Track ${t} for a week`, `One small ${t} win`, `Make ${t} easy to start`, `Monthly ${t} check-in`];
+const ideasFor = t => POOLS[t.toLowerCase()] || generic(t.toLowerCase());
+
+// ---------- state ----------
+const state = { theme: "calm & balance", goal: "", subs: [], here: null, flipPerSquare: false, busy: false };
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const narrow = () => matchMedia("(max-width: 860px)").matches;
+// 1440×900 is the design size. Wider or taller windows scale the whole desk up (to 1.5×), smaller ones down (to 0.7×).
+const sceneEl = document.querySelector(".scene");
+const sceneZoom = () => parseFloat(sceneEl.style.getPropertyValue("--z")) || 1;
+function fitScene() {
+  const z = narrow() ? 1 : Math.min(1.5, Math.max(.7, Math.min(innerWidth / 1440, (innerHeight - 200) / 700)));
+  sceneEl.style.setProperty("--z", z.toFixed(3));
+}
+fitScene();
+addEventListener("resize", fitScene);
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const lcFirst = t => t.charAt(0).toLowerCase() + t.slice(1);
+
+// ---------- ink-in, for any element ----------
+function ink(el, text, { animate = true, append = false } = {}) {
+  if (!append) el.innerHTML = "";
+  const chars = [];
+  text.split(" ").forEach((word, i, arr) => {
+    const w = document.createElement("span"); w.className = "w";
+    for (const ch of word) { const s = document.createElement("span"); s.className = "ch"; s.textContent = ch; w.appendChild(s); chars.push(s); }
+    el.appendChild(w);
+    if (i < arr.length - 1) el.appendChild(document.createTextNode(" "));
+  });
+  if (!animate || reduced) return;
+  const stagger = Math.min(26, 420 / Math.max(chars.length, 1));
+  chars.forEach((s, i) => s.animate([
+    { opacity: 0, filter: "blur(4px)", transform: "translateY(1.5px) scale(1.12)" },
+    { opacity: .7, filter: "blur(1.2px)", offset: .45 },
+    { opacity: 1, filter: "blur(0)", transform: "none" },
+  ], { duration: 560, delay: i * stagger, easing: "cubic-bezier(.2,.7,.2,1)", fill: "both" }));
+}
+function softIn(el) {
+  if (reduced) return;
+  el.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.7,.2,1)" });
+}
+
+// ---------- spread 1: the goal ----------
+// Example goals; each one suggests a matching set of example sub-goals.
+const EXAMPLE_GOALS = {
+  "A calmer, slower year": "calm & balance",
+  "Feel good in my body": "health & energy",
+  "Closer to the people I love": "love & connection",
+  "Feel calm about money": "money & security",
+  "Make things every week": "creativity",
+  "A year of firsts": "adventure",
+};
+function renderExamples() {
+  $("examples").innerHTML = Object.keys(EXAMPLE_GOALS).map(e => `<li><button>${e}</button></li>`).join("");
+  $("examples").querySelectorAll("button").forEach(b => b.onclick = () => { $("goalInput").value = b.textContent; $("goalInput").focus(); });
+}
+function showStep(step) {
+  const subs = step === "subs";
+  $("stepGoal").hidden = subs; $("stepSubs").hidden = !subs;
+}
+// the goal leaves the field and settles at the top of the left page
+async function moveGoalUp() {
+  const from = $("goalInput").getBoundingClientRect();
+  ink($("lGoal"), state.goal, { animate: false });
+  showStep("subs");
+  renderSubs();
+  if (reduced || narrow()) { softIn($("stepSubs")); return; }
+  const to = $("lGoal").getBoundingClientRect();
+  const z = sceneZoom();
+  const fly = document.createElement("div");
+  fly.className = "flying-goal";
+  fly.textContent = state.goal;
+  // the copy lives outside the scaled scene, so it carries the scene's scale itself
+  Object.assign(fly.style, { left: from.left + 2 * z + "px", top: from.top + 2 * z + "px", fontSize: 36 * z + "px" });
+  document.body.appendChild(fly);
+  $("lGoal").style.visibility = "hidden";
+  softIn($("stepSubs"));
+  await fly.animate([
+    { transform: "translate(0, 0)" },
+    { transform: `translate(${to.left - from.left - 2}px, ${to.top - from.top - 2}px)` },
+  ], { duration: 650, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" }).finished;
+  $("lGoal").style.visibility = "";
+  fly.remove();
+}
+function commitGoal() {
+  const v = $("goalInput").value.trim();
+  if (!v) { $("goalInput").focus(); return; }
+  state.goal = v;
+  state.theme = EXAMPLE_GOALS[v] || "calm & balance";
+  moveGoalUp();
+  $("subInput").focus({ preventScroll: true });
+}
+$("goalNext").onclick = commitGoal;
+$("goalInput").addEventListener("keydown", e => { if (e.key === "Enter") commitGoal(); });
+$("editGoal").onclick = () => { showStep("goal"); $("goalInput").value = state.goal; softIn($("stepGoal")); $("goalInput").focus(); };
+
+// ---------- spread 1: step 2, sub-goals ----------
+function renderSubs() {
+  const have = new Set(state.subs.map(s => s.toLowerCase()));
+  $("subChips").innerHTML = "";
+  THEMES[state.theme].subs.filter(t => !have.has(t.toLowerCase())).slice(0, 6).forEach(t => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.textContent = t;
+    b.onclick = () => addSub(t);
+    li.appendChild(b);
+    $("subChips").appendChild(li);
+  });
+  $("added").innerHTML = state.subs.map((t, i) =>
+    `<li><span class="dot" style="--c:${COLORS[i]}"></span>${t}<button class="x" data-i="${i}" aria-label="Remove ${t}">×</button></li>`).join("");
+  $("added").querySelectorAll(".x").forEach(x => x.onclick = () => removeSub(+x.dataset.i));
+  const n = state.subs.length, full = n >= 8;
+  $("subInput").hidden = full;
+  $("subChips").hidden = full;
+  $("turn").setAttribute("aria-disabled", n < 3);
+  $("subsHint").textContent = n < 3 ? `${3 - n} more to go` : `${n} of 8`;
+}
+function addSub(t) {
+  t = t.trim();
+  if (!t || state.subs.length >= 8 || state.subs.some(s => s.toLowerCase() === t.toLowerCase())) return;
+  state.subs.push(t);
+  renderSubs();
+  const last = $("added").lastElementChild;
+  if (last) softIn(last);
+}
+function removeSub(i) { state.subs.splice(i, 1); renderSubs(); }
+$("subInput").addEventListener("keydown", e => { if (e.key === "Enter") { addSub(e.target.value); e.target.value = ""; } });
+$("turn").onclick = () => { if (state.subs.length >= 3) turnToBoard(); };
+
+// ---------- the page turn ----------
+// Clones the visible pages onto a leaf, updates the real pages underneath, then turns the leaf.
+function snapshot(pg) {
+  const c = pg.cloneNode(true);
+  c.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+  c.removeAttribute("id");
+  return c;
+}
+// Forward: the right page turns over to the left. Back: the left page turns over to the right.
+async function turnPage(prepare, { back = false } = {}) {
+  const journal = $("journal");
+  if (narrow() || reduced) {
+    if (!reduced) await journal.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(-24px) rotateY(8deg)" }], { duration: 260, easing: "ease-in", fill: "forwards" }).finished;
+    prepare();
+    scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    await journal.animate([{ opacity: 0, transform: "translateX(24px) rotateY(-8deg)" }, { opacity: 1, transform: "none" }], { duration: reduced ? 1 : 360, easing: "ease-out", fill: "forwards" }).finished;
+    journal.getAnimations().forEach(a => a.cancel());
+    return;
+  }
+  // the page that stays put is covered by a snapshot of its old self until the leaf lands on it
+  const cover = document.createElement("div");
+  cover.className = "cover" + (back ? " on-right" : "");
+  cover.appendChild(snapshot($(back ? "right" : "left")));
+  cover.firstChild.style.cssText = "position:absolute; inset:0";
+  const leaf = document.createElement("div");
+  leaf.className = "leaf";
+  leaf.innerHTML = '<div class="face front"><div class="shade"></div></div><div class="face back"><div class="shade"></div></div>';
+  if (back) leaf.querySelector(".back").prepend(snapshot($("left")));
+  else leaf.querySelector(".front").prepend(snapshot($("right")));
+  const under = document.createElement("div");
+  under.className = "under-shadow";
+  journal.append(cover, under, leaf);
+
+  prepare();
+  if (back) leaf.querySelector(".front").prepend(snapshot($("right")));
+  else leaf.querySelector(".back").prepend(snapshot($("left")));
+
+  const ms = 1150, ease = "cubic-bezier(.45,.05,.35,1)";
+  const frames = [
+    { transform: "rotateY(0deg)" },
+    { transform: "rotateY(-90deg) skewY(-1.5deg)", offset: .5 },
+    { transform: "rotateY(-180deg)" },
+  ];
+  const turn = leaf.animate(back ? frames.slice().reverse().map((f, i) => ({ ...f, offset: [0, .5, 1][i] })) : frames, { duration: ms, easing: ease, fill: "forwards" });
+  const lifting = leaf.querySelector(back ? ".back .shade" : ".front .shade"), landing = leaf.querySelector(back ? ".front .shade" : ".back .shade");
+  lifting.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms / 2, easing: "ease-in", fill: "forwards" });
+  landing.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms / 2, delay: ms / 2, easing: "ease-out", fill: "both" });
+  under.animate([{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 0 }], { duration: ms, fill: "forwards" });
+  await turn.finished;
+  leaf.remove(); cover.remove(); under.remove();
+}
+
+// ---------- spread 2: the board ----------
+const stage = $("stage"), board = $("board");
+let cells = {}, blocks = {}, svg;
+const cell = (b, c) => cells[`${b}-${c}`];
+const posOf = i => RING[i];
+const idxOf = p => RING.indexOf(p);
+const hasSub = p => p !== 4 && idxOf(p) < state.subs.length;
+
+function buildBoard() {
+  board.innerHTML = ""; cells = {}; blocks = {};
+  for (let b = 0; b < 9; b++) {
+    const block = document.createElement("div");
+    block.className = "block off" + (b === 4 ? " center" : "");
+    if (b !== 4) block.style.setProperty("--c", COLORS[idxOf(b)]);
+    block.dataset.b = b;
+    if (hasSub(b)) {
+      block.classList.add("can-jump");
+      block.title = state.subs[idxOf(b)];
+      block.addEventListener("click", () => jumpTo(b));
+    }
+    blocks[b] = block;
+    for (let c = 0; c < 9; c++) {
+      const el = document.createElement("div");
+      el.className = "cell";
+      if (b === 4 && c === 4) el.classList.add("goal", "hidden");
+      else if (b === 4) { el.classList.add("pillar", "hidden", "empty"); el.style.setProperty("--c", COLORS[idxOf(c)]); }
+      else if (c === 4) el.classList.add("echo", "empty");
+      else el.classList.add("action", "empty", "hidden");
+      el.innerHTML = '<span class="txt"></span>';
+      cells[`${b}-${c}`] = el;
+      block.appendChild(el);
+    }
+    board.appendChild(block);
+  }
+  svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "threads");
+  board.appendChild(svg);
+}
+function writeCell(el, text, animate = true) {
+  ink(el.querySelector(".txt"), text, { animate });
+  el.classList.remove("empty", "hidden");
+  el.dataset.text = text;
+}
+function showCentre(animate) {
+  blocks[4].classList.remove("off"); blocks[4].classList.add("lit");
+  writeCell(cell(4, 4), state.goal, animate);
+  RING.forEach(p => {
+    const el = cell(4, p);
+    el.classList.remove("hidden");
+    if (hasSub(p)) writeCell(el, state.subs[idxOf(p)], false);
+  });
+}
+function openBlock(p, animate) {
+  blocks[p].classList.remove("off"); blocks[p].classList.add("washed");
+  if (cell(p, 4).classList.contains("empty")) writeCell(cell(p, 4), state.subs[idxOf(p)], animate);
+  SLOTS.forEach(c => cell(p, c).classList.remove("hidden"));
+}
+
+// camera: ~1.75x, clamped so it never shows past the board's edge
+const ZOOM = 1.75;
+let cam = { s: ZOOM, x: .5, y: .5 };
+const clampv = (v, s) => Math.min(Math.max(v, .5 / s), 1 - .5 / s);
+function camTransform({ s, x, y }) { const W = stage.clientWidth; return `translate(${W / 2 - s * clampv(x, s) * W}px, ${W / 2 - s * clampv(y, s) * W}px) scale(${s})`; }
+function setCam(next) { cam = next; board.style.transform = camTransform(next); }
+function moveCam(next, ms) {
+  if (reduced) { setCam(next); return Promise.resolve(); }
+  const a = board.animate([{ transform: camTransform(cam) }, { transform: camTransform(next) }], { duration: ms, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" });
+  cam = next;
+  return a.finished.then(() => { board.style.transform = camTransform(next); a.cancel(); });
+}
+const blockCentre = b => ({ x: ((b % 3) + .5) / 3, y: (Math.floor(b / 3) + .5) / 3 });
+
+function localRect(el) { const br = board.getBoundingClientRect(), r = el.getBoundingClientRect(), s = cam.s * sceneZoom(); return { x: (r.left - br.left) / s, y: (r.top - br.top) / s, w: r.width / s, h: r.height / s }; }
+function edgePoint(r, tx, ty, gap = 4) {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = tx - cx, dy = ty - cy;
+  const t = Math.min(dx ? (r.w / 2) / Math.abs(dx) : Infinity, dy ? (r.h / 2) / Math.abs(dy) : Infinity);
+  const len = Math.hypot(dx, dy) || 1;
+  return [cx + dx * t + (dx / len) * gap, cy + dy * t + (dy / len) * gap];
+}
+function drawThread(from, to, ms) {
+  svg.innerHTML = "";
+  if (reduced) return;
+  const a = localRect(from), b = localRect(to);
+  const [x1, y1] = edgePoint(a, b.x + b.w / 2, b.y + b.h / 2);
+  const [x2, y2] = edgePoint(b, a.x + a.w / 2, a.y + a.h / 2);
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len, o = len * .14;
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", `M${x1} ${y1} C ${x1 + dx * .3 + nx * o} ${y1 + dy * .3 + ny * o}, ${x1 + dx * .7 - nx * o} ${y1 + dy * .7 - ny * o}, ${x2} ${y2}`);
+  svg.appendChild(path);
+  const L = path.getTotalLength();
+  path.style.strokeDasharray = L;
+  path.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: ms, easing: "cubic-bezier(.55,0,.35,1)", fill: "both" });
+  setTimeout(() => path.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: "forwards" }), ms + 1400);
+}
+
+// ---------- spread 2: the quadrant page ----------
+const seen = new Set();
+const shown = {};
+const filled = p => SLOTS.filter(c => !cell(p, c).classList.contains("empty")).length;
+function freshIdeas(p) {
+  const used = new Set(SLOTS.map(c => cell(p, c).dataset.text).filter(Boolean));
+  const pool = ideasFor(state.subs[idxOf(p)]).filter(i => !used.has(i));
+  const start = (shown[p]?.offset ?? -6) + 6;
+  shown[p] = { offset: start, list: [...new Set(Array.from({ length: Math.min(6, pool.length) }, (_, k) => pool[(start + k) % pool.length]))] };
+}
+function renderIdeas() {
+  const p = state.here;
+  $("ideas").innerHTML = "";
+  shown[p].list.forEach(text => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.textContent = text;
+    b.onclick = () => addAction(text, li);
+    li.appendChild(b);
+    $("ideas").appendChild(li);
+  });
+}
+function mockSuggest(p) {
+  // calm loading: faint pencil lines where the ideas will appear
+  $("ideas").innerHTML = [150, 120, 170, 110, 140, 130].map(w => `<li><span class="ghost-line" style="--w:${w}px"></span></li>`).join("");
+  return new Promise(res => setTimeout(() => { freshIdeas(p); res(); }, reduced ? 0 : 900));
+}
+function addAction(text, chip) {
+  const p = state.here;
+  const c = SLOTS.find(c => cell(p, c).classList.contains("empty"));
+  if (c === undefined) return;
+  writeCell(cell(p, c), text);
+  if (chip) { shown[p].list = shown[p].list.filter(t => t !== text); chip.remove(); }
+  if (filled(p) === 1) growLeaf();
+  renderMeta();
+  const last = $("actionList").lastElementChild;
+  if (last) softIn(last);
+}
+function removeAction(p, c) {
+  const el = cell(p, c);
+  el.querySelector(".txt").innerHTML = "";
+  el.classList.add("empty");
+  delete el.dataset.text;
+  renderMeta();
+}
+const order = () => RING.slice(0, state.subs.length);
+const nextOf = p => { const o = order(), i = o.indexOf(p); return i < o.length - 1 ? o[i + 1] : null; };
+const prevOf = p => { const o = order(), i = o.indexOf(p); return i > 0 ? o[i - 1] : null; };
+function renderMeta() {
+  const p = state.here, title = state.subs[idxOf(p)];
+  // the sub-goal is the user's own words, so it's handwritten inside the printed question
+  const q = $("qText");
+  q.textContent = "What actionable things can you do for ";
+  const name = document.createElement("span"); name.className = "hand-inline"; name.textContent = title;
+  q.append(name, "?");
+  const list = $("actionList");
+  list.innerHTML = "";
+  SLOTS.forEach(c => {
+    const t = cell(p, c).dataset.text;
+    if (!t) return;
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="dot" style="--c:${COLORS[idxOf(p)]}"></span><span></span><button class="x" aria-label="Remove">×</button>`;
+    li.children[1].textContent = t;
+    li.querySelector(".x").onclick = () => removeAction(p, c);
+    list.appendChild(li);
+  });
+  const n = filled(p);
+  $("count").textContent = `${n} of 8`;
+  $("actionInput").hidden = n >= 8;
+  $("next").textContent = nextOf(p) === null ? "See whole board →" : "Next →";
+}
+
+// default: stay on this spread and follow the line
+async function go(p) {
+  if (state.busy || p === state.here) return;
+  if (state.flipPerSquare) return flipTo(p);
+  state.busy = true;
+  const from = state.here;
+  state.here = p; seen.add(p);
+  blocks[p].classList.remove("off"); blocks[p].classList.add("washed");
+  drawThread(cell(4, p), cell(p, 4), 1100);
+  renderMeta(); softIn($("quadBody"));
+  const loading = shown[p] ? Promise.resolve() : mockSuggest(p);
+  const c = blockCentre(p);
+  await moveCam({ s: ZOOM, x: c.x, y: c.y }, from === null ? 1300 : 1200);
+  openBlock(p, true);
+  await loading;
+  renderIdeas();
+  state.busy = false;
+}
+// option B: every square gets its own spread
+async function flipTo(p, back = false) {
+  state.busy = true;
+  if (!shown[p]) freshIdeas(p);
+  await turnPage(() => {
+    state.here = p; seen.add(p);
+    openBlock(p, false);
+    const c = blockCentre(p);
+    setCam({ s: ZOOM, x: c.x, y: c.y });
+    renderMeta(); renderIdeas();
+    $("folioL").textContent = 3 + idxOf(p) * 2; $("folioR").textContent = 4 + idxOf(p) * 2;
+  }, { back });
+  drawThread(cell(4, p), cell(p, 4), 900);
+  state.busy = false;
+}
+
+async function turnToBoard() {
+  state.busy = true;
+  buildBoard();
+  await turnPage(() => {
+    $("left").dataset.show = "board";
+    $("right").dataset.show = "quad";
+    $("folioL").textContent = "3"; $("folioR").textContent = "4";
+    setCam({ s: ZOOM, x: .5, y: .5 });
+    // the right page waits quietly until the centre has been written
+    state.here = posOf(0);
+    renderMeta();
+    $("ideas").innerHTML = "";
+    $("quadBody").style.opacity = 0;
+  });
+  // reveal the centre section: goal first, then each sub-goal clockwise
+  blocks[4].classList.remove("off"); blocks[4].classList.add("lit");
+  await sleep(reduced ? 0 : 300);
+  writeCell(cell(4, 4), state.goal);
+  RING.forEach(p => cell(4, p).classList.remove("hidden"));
+  await sleep(reduced ? 0 : 700);
+  for (const p of order()) { writeCell(cell(4, p), state.subs[idxOf(p)]); await sleep(reduced ? 0 : 160); }
+  order().forEach(p => {
+    const saved = state.saved?.[state.subs[idxOf(p)]];
+    if (!saved?.length) return;
+    openBlock(p, false); seen.add(p);
+    saved.forEach((t, k) => writeCell(cell(p, SLOTS[k]), t, false));
+  });
+  await sleep(reduced ? 0 : 900);
+  $("quadBody").style.opacity = "";
+  state.here = null;
+  state.busy = false;
+  await go(posOf(0));
+}
+
+async function wholeBoard() {
+  state.busy = true;
+  svg.innerHTML = "";
+  // every sub-goal shows on the whole board, including squares that are still waiting
+  order().forEach(p => openBlock(p, !seen.has(p)));
+  $("right").dataset.show = "done";
+  softIn($("right"));
+  await moveCam({ s: 1, x: .5, y: .5 }, 1500);
+  state.busy = false;
+}
+$("next").onclick = () => { const n = nextOf(state.here); n === null ? wholeBoard() : go(n); };
+// Back goes to the previous square; from the first square it turns the page back to the letter
+$("qBack").onclick = () => {
+  if (state.busy) return;
+  const p = prevOf(state.here);
+  if (p === null) return backToLetter();
+  state.flipPerSquare ? flipTo(p, true) : go(p);
+};
+async function backToLetter() {
+  state.busy = true;
+  state.saved = {};
+  order().forEach(p => { state.saved[state.subs[idxOf(p)]] = SLOTS.map(c => cell(p, c).dataset.text).filter(Boolean); });
+  svg.innerHTML = "";
+  await turnPage(() => {
+    $("left").dataset.show = "letter";
+    $("right").dataset.show = "intro";
+    $("folioL").textContent = "1"; $("folioR").textContent = "2";
+    showStep("subs");
+    renderSubs();
+  }, { back: true });
+  seen.clear();
+  state.here = null;
+  state.busy = false;
+}
+// clicking a square on the board goes straight to it, including from the whole-board view
+async function jumpTo(p) {
+  if (state.busy) return;
+  if ($("right").dataset.show === "done") {
+    $("right").dataset.show = "quad";
+    if (p === state.here) { const c = blockCentre(p); renderMeta(); renderIdeas(); return moveCam({ s: ZOOM, x: c.x, y: c.y }, 1200); }
+  }
+  go(p);
+}
+$("more").onclick = async () => { await mockSuggest(state.here); renderIdeas(); };
+$("actionInput").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.value.trim()) { addAction(e.target.value.trim()); e.target.value = ""; } });
+$("keep").onclick = async () => {
+  $("right").dataset.show = "quad";
+  const p = state.here;
+  const c = blockCentre(p);
+  renderMeta(); renderIdeas(); softIn($("right"));
+  await moveCam({ s: ZOOM, x: c.x, y: c.y }, 1200);
+};
+addEventListener("resize", () => { if ($("left").dataset.show === "board") board.style.transform = camTransform(cam); });
+
+// ---------- desk details ----------
+function flowerSVG(color) {
+  const edge = `color-mix(in oklab, ${color} 65%, #3B2F2A)`;
+  const petals = Array.from({ length: 13 }, (_, i) => `<ellipse cx="20" cy="12.5" rx="1.9" ry="7" transform="rotate(${(360 / 13) * i} 20 20)" fill="#FFF7E8" fill-opacity=".9" style="stroke:${edge}" stroke-width=".45"/>`).join("");
+  return `<svg viewBox="0 0 40 62" filter="url(#pressed)" aria-hidden="true">
+    <path d="M20 24 C 21.5 36, 17.5 46, 21 60" stroke="#6F7D4E" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <path d="M19.6 42 C 25 37.5, 29 38.5, 31 34 C 26 33.5, 21.5 36, 19.6 42Z" fill="#6F7D4E" opacity=".75"/>
+    <path d="M20.3 50 C 15 46, 11 47, 9.5 43 C 14 42.5, 18.5 45, 20.3 50Z" fill="#6F7D4E" opacity=".7"/>
+    ${petals}<circle cx="20" cy="20" r="3" fill="${color}"/></svg>`;
+}
+$("sprig").innerHTML = flowerSVG("#D9A441");
+const ns = "http://www.w3.org/2000/svg";
+// ---------- drawn wooden planks ----------
+(function planks() {
+  const tones = ["#B98C5F", "#AE8156", "#BD9266", "#A97C51", "#B48759"];
+  let out = "";
+  // planks run far past the 1800×1100 canvas, so wide and tall windows never reach a bare edge
+  const X0 = -1500, X1 = 3300, W = X1 - X0;
+  for (let i = -6; i < 18; i++) {
+    const y = -20 + i * 104, t = tones[(i + 60) % tones.length];
+    out += `<rect x="${X0}" y="${y}" width="${W}" height="104" fill="${t}"/>`;
+    out += `<rect x="${X0}" y="${y + 2}" width="${W}" height="5" fill="rgba(255,232,196,.14)"/>`;
+    for (let k = 0; k < 3; k++) {
+      const yy = y + 26 + k * 26 + (Math.abs(i) % 2) * 6;
+      let d = `M${X0} ${yy}`;
+      for (let x = X0; x < X1; x += 1200) d += ` C ${x + 280} ${yy - 8}, ${x + 540} ${yy + 10}, ${x + 860} ${yy} S ${x + 1100} ${yy - 6}, ${x + 1200} ${yy + 3}`;
+      out += `<path d="${d}" fill="none" stroke="rgba(92,58,32,.22)" stroke-width="1.3"/>`;
+    }
+    for (let j = 0; j < 3; j++) {
+      const jx = X0 + 200 + ((i * 437 + 60000 + j * 1613) % (W - 400));
+      out += `<path d="M${jx} ${y} V${y + 104}" stroke="rgba(74,46,28,.55)" stroke-width="2"/>`;
+      if ((i + j) % 3 === 1) out += `<ellipse cx="${jx + 380}" cy="${y + 54}" rx="16" ry="7" fill="rgba(92,58,32,.28)" stroke="rgba(74,46,28,.4)" stroke-width="1.2"/>`;
+    }
+    out += `<path d="M${X0} ${y} H${X1}" stroke="rgba(66,40,24,.6)" stroke-width="2.4"/>`;
+  }
+  document.getElementById("planks").innerHTML = out;
+})();
+
+// ---------- paint pans ----------
+document.getElementById("pans").innerHTML = ["#9CAF88", "#C8714E", "#D9A441", "#8FA3B0", "#8C6A7C", "#D4A5A0", "#6F7D4E", "#B88A6A", "#C99A3A", "#5E8A8A", "#7A4E33", "#EFE2C8"]
+  .map((c, i) => { const x = 18 + (i % 6) * 34, y = 16 + Math.floor(i / 6) * 42;
+    return `<rect x="${x}" y="${y}" width="28" height="36" rx="4" fill="${c}"/><ellipse cx="${x + 10}" cy="${y + 12}" rx="6" ry="4" fill="rgba(255,255,255,.3)" stroke="none"/>`; }).join("");
+
+// ---------- plant: leaves with outlines and veins, above a terracotta pot ----------
+const GREENS = ["#7E9461", "#6A8050", "#93A774", "#5F7447", "#879C68"];
+// each leaf sits in a .leaf wrapper whose base is its left edge, so it can sway from the stem
+const leafSVG = (a, len, g) => `<g transform="translate(100 110) rotate(${a + 90})"><g class="leaf">
+      <path d="M0 0 C ${len * .25} -24, ${len * .7} -26, ${len} 0 C ${len * .7} 26, ${len * .25} 24, 0 0 Z" fill="${g}" stroke-width="1.8"/>
+      <path d="M4 0 H${len - 8}" stroke="rgba(40,52,28,.55)" stroke-width="1.2" fill="none"/>
+      <path d="M${len * .3} 0 l 14 -10 M${len * .5} 0 l 14 -10 M${len * .3} 0 l 14 10 M${len * .5} 0 l 14 10 M${len * .7} 0 l 10 -7 M${len * .7} 0 l 10 7" stroke="rgba(40,52,28,.35)" stroke-width="1" fill="none"/>
+      <path d="M${len * .2} -10 C ${len * .4} -18, ${len * .6} -18, ${len * .75} -10" stroke="rgba(255,255,255,.25)" stroke-width="2" fill="none"/>
+    </g></g>`;
+(function plant() {
+  const leaves = [[-150, 120], [-120, 128], [-95, 116], [-70, 130], [-45, 120], [-20, 126], [5, 112], [-160, 96], [-30, 100], [-110, 104]];
+  let out = `<path d="M10 110 L28 230 Q100 262 172 230 L190 110 Z" fill="#C8714E"/>
+    <path d="M140 116 L154 238 Q166 234 172 230 L190 110 Z" fill="rgba(90,40,20,.18)" stroke="none"/>
+    <ellipse cx="100" cy="110" rx="92" ry="30" fill="#D27F5A"/><ellipse cx="100" cy="112" rx="78" ry="22" fill="#5A3B2A" stroke-width="1.6"/>`;
+  leaves.forEach(([a, len], i) => { out += leafSVG(a, len, GREENS[i % GREENS.length]); });
+  document.getElementById("plant").innerHTML = out;
+})();
+
+// ---------- desk microinteractions ----------
+// Small, optional and quiet. Each object reacts on hover and does one thing on click.
+function hot(id, label, onClick) {
+  const g = $(id);
+  g.classList.add("hot");
+  g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", label);
+  g.addEventListener("click", onClick);
+  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } });
+  return g;
+}
+function tween(from, to, ms, step) {
+  return new Promise(res => {
+    const t0 = performance.now();
+    const tick = now => { const t = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - t, 3); step(from + (to - from) * e); t < 1 ? requestAnimationFrame(tick) : res(); };
+    requestAnimationFrame(tick);
+  });
+}
+
+// record player: the site's only sound, and only when someone puts the needle down
+const music = (() => {
+  let ctx, master, crackle, timer;
+  // Fmaj7, Em7, Dm7, Cmaj7, played low and soft
+  const CHORDS = [[174.6, 220, 261.6, 329.6], [164.8, 196, 246.9, 293.7], [146.8, 174.6, 220, 261.6], [130.8, 164.8, 196, 246.9]];
+  const crackleBuffer = () => {
+    const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() < .0009 ? Math.random() * 2 - 1 : (Math.random() * 2 - 1) * .015;
+    return b;
+  };
+  const chord = (notes, t) => notes.forEach((f, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "triangle"; o.frequency.value = f; o.detune.value = (Math.random() - .5) * 10;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .9 + i * .06); g.gain.linearRampToValueAtTime(0, t + 3.8);
+    o.connect(g).connect(master); o.start(t); o.stop(t + 3.9);
+  });
+  return {
+    start() {
+      ctx = ctx || new AudioContext(); ctx.resume();
+      master = ctx.createGain(); master.gain.value = 0;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1100;
+      master.connect(lp).connect(ctx.destination);
+      master.gain.linearRampToValueAtTime(.55, ctx.currentTime + 1.6);
+      crackle = ctx.createBufferSource(); crackle.buffer = crackleBuffer(); crackle.loop = true;
+      const cg = ctx.createGain(); cg.gain.value = .4; crackle.connect(cg).connect(master); crackle.start();
+      let n = 0, next = ctx.currentTime + .3;
+      const schedule = () => { while (next < ctx.currentTime + 4) { chord(CHORDS[n++ % 4], next); next += 3.4; } };
+      schedule(); timer = setInterval(schedule, 1000);
+    },
+    stop() {
+      if (!master) return;
+      clearInterval(timer);
+      const m = master, c = crackle, now = ctx.currentTime;
+      m.gain.cancelScheduledValues(now); m.gain.setValueAtTime(m.gain.value, now); m.gain.linearRampToValueAtTime(0, now + .8);
+      setTimeout(() => { c.stop(); m.disconnect(); }, 900);
+      master = null;
+    },
+  };
+})();
+(function recordPlayer() {
+  const REST = -22, NUDGE = -17;
+  let playing = false, moving = false, angle = REST, spin = 0, raf = 0;
+  const setArm = a => { angle = a; $("tonearm").setAttribute("transform", `rotate(${a} 318 58)`); };
+  const spinLoop = () => { spin = (spin + 2) % 360; $("recordLabel").setAttribute("transform", `rotate(${spin} 165 170)`); raf = requestAnimationFrame(spinLoop); };
+  setArm(REST);
+  const g = hot("record", "Play the record", async () => {
+    if (moving) return;
+    playing = !playing; moving = true;
+    g.setAttribute("aria-label", playing ? "Stop the record" : "Play the record");
+    if (playing) { await tween(angle, 0, reduced ? 1 : 700, setArm); if (!reduced) spinLoop(); music.start(); }
+    else { cancelAnimationFrame(raf); music.stop(); await tween(angle, REST, reduced ? 1 : 600, setArm); }
+    moving = false;
+  });
+  g.addEventListener("mouseenter", () => { if (!playing && !moving && !reduced) tween(angle, NUDGE, 220, setArm); });
+  g.addEventListener("mouseleave", () => { if (!playing && !moving && !reduced) tween(angle, REST, 220, setArm); });
+})();
+
+// candle: blow it out, light it again
+(function candle() {
+  let lit = true;
+  const g = hot("candle", "Blow out the candle", () => {
+    lit = !lit;
+    g.setAttribute("aria-label", lit ? "Blow out the candle" : "Light the candle");
+    const flame = $("flameShape"), glow = $("candleGlowC"), smoke = $("smoke");
+    flame.getAnimations().filter(a => !(a instanceof CSSAnimation)).forEach(a => a.cancel());
+    if (!lit) {
+      flame.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(.3, .05)", opacity: 0 }], { duration: reduced ? 1 : 320, easing: "ease-in", fill: "forwards" });
+      glow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 1 : 700, fill: "forwards" });
+      if (!reduced) smoke.animate([{ opacity: 0, transform: "translateY(0)" }, { opacity: .8, offset: .25 }, { opacity: 0, transform: "translateY(-26px)" }], { duration: 1600, easing: "ease-out" });
+    } else {
+      flame.animate([{ transform: "scale(.3, .05)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: reduced ? 1 : 380, easing: "ease-out" });
+      glow.getAnimations().forEach(a => a.cancel());
+      glow.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced ? 1 : 600 });
+    }
+  });
+})();
+
+// mug: a sip at a time, then a refill
+(function mug() {
+  const LEVELS = [[60, 19, 100], [52, 16, 107], [44, 13, 113]];
+  let sips = 0;
+  const steam = $("steam");
+  const g = hot("mug", "Take a sip", () => {
+    sips = (sips + 1) % 4;
+    const empty = sips === 3;
+    $("coffeeLevel").style.opacity = $("coffeeSheen").style.opacity = empty ? 0 : 1;
+    if (!empty) { const [rx, ry, cy] = LEVELS[sips]; Object.assign($("coffeeLevel").style, { rx: rx + "px", ry: ry + "px", cy: cy + "px" }); $("coffeeSheen").style.cy = cy - 5 + "px"; }
+    steam.classList.toggle("gone", empty);
+    g.setAttribute("aria-label", empty ? "Refill the mug" : "Take a sip");
+  });
+  g.addEventListener("mouseenter", () => steam.classList.add("lean"));
+  g.addEventListener("mouseleave", () => steam.classList.remove("lean"));
+})();
+
+// plant: rustles when touched, and grows a small leaf for each square you start
+const plantEl = $("plant");
+function rustle() { plantEl.classList.remove("rustle"); void plantEl.getBBox(); plantEl.classList.add("rustle"); }
+plantEl.addEventListener("animationend", () => plantEl.classList.remove("rustle"));
+hot("plant", "Touch the plant", rustle);
+plantEl.addEventListener("mouseenter", () => { if (!reduced) rustle(); });
+const NEW_LEAVES = [[-135, 70], [-82, 74], [-8, 68], [-57, 72], [-170, 64], [-102, 70], [18, 62], [-38, 66]];
+let grown = 0;
+function growLeaf() {
+  if (grown >= NEW_LEAVES.length) return;
+  const [a, len] = NEW_LEAVES[grown++];
+  plantEl.insertAdjacentHTML("beforeend", leafSVG(a, len, "#A3B67F"));
+  const leaf = plantEl.lastElementChild.querySelector(".leaf");
+  if (!reduced) leaf.animate([{ transform: "scale(0)" }, { transform: "scale(1.08)", offset: .7 }, { transform: "scale(1)" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" });
+}
+
+// polaroid: flips over to a note on the back
+(function polaroid() {
+  let back = false, turning = false;
+  const g = hot("polaroid", "Turn the photo over", async () => {
+    if (turning) return;
+    turning = true; back = !back;
+    const card = g.querySelector(".card");
+    const half = reduced ? 1 : 160;
+    await card.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: half, easing: "ease-in", fill: "forwards" }).finished;
+    g.querySelector(".front").setAttribute("opacity", back ? 0 : 1);
+    g.querySelector(".back").setAttribute("opacity", back ? 1 : 0);
+    await card.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: half, easing: "ease-out" }).finished;
+    card.getAnimations().forEach(a => a.cancel());
+    g.setAttribute("aria-label", back ? "Turn the photo back" : "Turn the photo over");
+    turning = false;
+  });
+})();
+
+// ---------- scattered flowers ----------
+function daisy(x, y, r, rot) {
+  let p = "";
+  for (let i = 0; i < 12; i++) p += `<ellipse cx="0" cy="${-r * .55}" rx="${r * .2}" ry="${r * .5}" transform="rotate(${i * 30})" fill="#FBF6EC" stroke-width="1"/>`;
+  return `<g transform="translate(${x} ${y}) rotate(${rot})">${p}<circle r="${r * .27}" fill="#E0B14A" stroke-width="1"/><circle r="${r * .12}" fill="rgba(160,100,30,.4)" stroke="none"/></g>`;
+}
+function pink(x, y, r, rot) {
+  let p = "";
+  for (let i = 0; i < 5; i++) p += `<circle cx="0" cy="${-r * .45}" r="${r * .42}" transform="rotate(${i * 72})" fill="#E3A4A0" stroke-width="1"/>`;
+  return `<g transform="translate(${x} ${y}) rotate(${rot})">${p}<circle r="${r * .2}" fill="#B5533A" stroke-width="1"/></g>`;
+}
+function sprig(x, y, rot) {
+  return `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M0 0 C 6 -20, 10 -40, 8 -60" fill="none" stroke="#5F7447" stroke-width="1.6"/>
+    ${[-14, -30, -46].map((yy, i) => `<path d="M${4 + i} ${yy} c ${i % 2 ? 14 : -14} -4 ${i % 2 ? 20 : -20} -14 ${i % 2 ? 18 : -18} -20 c ${i % 2 ? -10 : 10} 2 ${i % 2 ? -18 : 18} 10 ${i % 2 ? -18 : 18} 20z" fill="#93A774" stroke-width="1"/>`).join("")}</g>`;
+}
+document.getElementById("flowersTop").innerHTML =
+  daisy(330, 880, 15, 10) + pink(360, 905, 12, 0) + sprig(312, 905, -40) +
+  daisy(1462, 236, 13, -8) + pink(1484, 260, 11, 20) +
+  daisy(1420, 892, 12, 30) + sprig(1446, 900, 50) +
+  daisy(430, 50, 14, 0) + pink(1380, 120, 12, 0) + daisy(1700, 690, 14, 12) + pink(260, 700, 11, 0) + daisy(300, 560, 12, 40);
+
+// ---------- fairy lights ----------
+(function lights() {
+  const g = document.getElementById("lights");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M-1160 120 Q -950 190 -740 124 T -320 124 T 100 124 T 520 124 T 940 124 T 1360 124 T 1780 124 T 2200 124 T 2620 124 T 3040 124");
+  path.setAttribute("fill", "none"); path.setAttribute("stroke", "#3A2A20"); path.setAttribute("stroke-width", "1.8");
+  g.appendChild(path);
+  const L = path.getTotalLength();
+  const count = Math.round(L / 68);
+  for (let i = 1; i < count; i++) {
+    const p = path.getPointAtLength((L / count) * i);
+    const b = document.createElementNS(ns, "g");
+    b.innerHTML = `<circle class="bokeh" cx="${p.x}" cy="${p.y + 11}" r="18" fill="#FFD27A" opacity=".8" filter="url(#soft)" style="animation-delay:${(i * .41) % 3.4}s"/>
+      <rect x="${p.x - 2.5}" y="${p.y}" width="5" height="5" rx="1" fill="#3A2A20"/>
+      <path d="M${p.x} ${p.y + 4} c -5 3 -6 9 -4 12 c 2 3 6 3 8 0 c 2 -3 1 -9 -4 -12z" fill="#FFE7A6" stroke="#8A6A3A" stroke-width="1"/>`;
+    g.appendChild(b);
+  }
+})();
+
+
+// ---------- how this works ----------
+const how = $("how");
+$("howBtn").onclick = () => how.showModal();
+$("howX").onclick = $("howGo").onclick = () => how.close();
+// clicking the dimmed desk outside the card closes it
+how.addEventListener("click", e => {
+  const r = how.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) how.close();
+});
+
+// ---------- prototype controls ----------
+$("pRestart").onclick = () => location.replace(location.pathname + (state.flipPerSquare ? "?flip=1" : ""));
+$("pSkip").onclick = () => {
+  if ($("left").dataset.show === "board" || state.busy) return;
+  state.theme = "calm & balance";
+  state.goal = "A calmer, healthier year";
+  state.subs = THEMES["calm & balance"].subs.slice();
+  ink($("lGoal"), state.goal, { animate: false });
+  showStep("subs");
+  renderSubs();
+  turnToBoard();
+};
+$("pFlip").onclick = () => { state.flipPerSquare = !state.flipPerSquare; $("pFlip").setAttribute("aria-pressed", state.flipPerSquare); };
+
+renderExamples();
+const q = new URLSearchParams(location.search);
+if (q.get("flip")) $("pFlip").click();
+if (q.get("skip")) $("pSkip").click();
+if (q.get("how")) how.showModal();
+</script>
+</body>
+</html>

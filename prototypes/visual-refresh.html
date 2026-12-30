@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual refresh — Harada board prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400&family=Caveat:wght@400&family=EB+Garamond:wght@400&family=Nanum+Pen+Script&family=Alegreya:wght@400&family=Gaegu:wght@400&family=Libre+Caslon+Text:wght@400&family=Reenie+Beanie&family=IM+Fell+English&family=Nothing+You+Could+Do&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F5ECDD;
+    --page-edge: #E4D4BB;
+    --ink: #3E2E25;
+    --ink-soft: #7C6858;
+    --line: rgba(62, 46, 37, .16);
+    --outline: rgba(74, 52, 39, .55);
+    --terracotta: #C8714E;
+    /* the two type styles; swapped by the pairing switch */
+    --print: "EB Garamond", Georgia, serif;
+    --hand: "Nanum Pen Script", cursive;
+    --ps: 1.1;   /* printed size multiplier, to even out x-heights */
+    --hs: 1.3;   /* handwriting size multiplier */
+    --t-lg: calc(28px * var(--ps));
+    --t-md: calc(17px * var(--ps));
+    --t-sm: calc(14px * var(--ps));
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { color: var(--ink); font-family: var(--print); font-size: var(--t-md); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+
+  .desk { position: relative; min-height: 100vh; display: grid; place-items: center; padding: 96px 24px 120px; overflow: hidden; background: #A97E55; }
+  .scene { position: relative; width: min(1120px, 100%); }
+  .art { position: absolute; left: -340px; top: -220px; width: 1800px; height: 1100px; pointer-events: none; z-index: 1; }
+  .art.top { z-index: 4; }
+  /* warm, slightly faded grade over the whole desk, light falling from the top left */
+  .grade { position: absolute; inset: 0; pointer-events: none; z-index: 6;
+    background:
+      radial-gradient(ellipse 60% 55% at 22% 6%, rgba(255, 214, 150, .42), transparent 70%),
+      radial-gradient(ellipse 110% 85% at 50% 45%, transparent 55%, rgba(50, 26, 10, .38));
+    mix-blend-mode: soft-light; }
+  .sepia { position: absolute; inset: 0; pointer-events: none; z-index: 5; background: rgba(214, 186, 146, .16); mix-blend-mode: multiply; }
+  .steam path { fill: none; stroke: rgba(255, 250, 240, .8); stroke-width: 6; stroke-linecap: round; filter: blur(3px); animation: rise 4.5s ease-in-out infinite; opacity: 0; }
+  .steam path:nth-child(2) { animation-delay: 1.5s; }
+  .steam path:nth-child(3) { animation-delay: 3s; }
+  @keyframes rise { 0% { opacity: 0; transform: translateY(14px); } 35% { opacity: .7; } 100% { opacity: 0; transform: translateY(-24px); } }
+  .bokeh { animation: twinkle 3.4s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: .85; } 50% { opacity: .4; } }
+  @media (prefers-reduced-motion: reduce) { .steam path, .bokeh { animation: none; } .steam path { opacity: .4; } }
+
+  /* ---------- journal ---------- */
+  .journal { position: relative; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; min-height: 660px; border-radius: 5px;
+    box-shadow: 0 0 0 1.5px var(--outline), 0 2px 0 #E9DCC6, 0 3px 0 1.5px var(--outline), 0 30px 46px -18px rgba(40, 18, 6, .55), 14px 18px 26px rgba(40, 18, 6, .28); }
+  .pg { position: relative; padding: 52px 56px 56px; min-width: 0; }
+  .pg.left { border-radius: 5px 0 0 5px; background: radial-gradient(ellipse 90% 80% at 45% 45%, var(--paper) 60%, #EADBC3), linear-gradient(90deg, transparent 88%, var(--page-edge)); background-blend-mode: multiply; }
+  .pg.right { border-radius: 0 5px 5px 0; background: radial-gradient(ellipse 90% 80% at 55% 45%, var(--paper) 60%, #EADBC3), linear-gradient(270deg, transparent 88%, var(--page-edge)); background-blend-mode: multiply; }
+  .pg::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: .35; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .25 0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  .spine { position: absolute; left: 50%; top: 0; bottom: 0; width: 44px; translate: -50% 0; z-index: 2; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(80, 50, 30, .18) 44%, rgba(74, 52, 39, .45) 50%, rgba(80, 50, 30, .18) 56%, transparent); }
+  .ribbon { position: absolute; left: calc(50% + 18px); bottom: -46px; width: 14px; height: 70px; z-index: 1; background: #B5533A; box-shadow: inset 0 0 0 1.5px rgba(74,52,39,.5);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); }
+  .folio { position: absolute; bottom: 20px; font-size: var(--t-sm); color: var(--ink-soft); }
+  .pg.left .folio { left: 56px; } .pg.right .folio { right: 56px; }
+  .sketch { position: absolute; right: 40px; bottom: 44px; width: 150px; opacity: .55; pointer-events: none; }
+
+  .dear { font-family: var(--hand); font-size: calc(54px * var(--hs)); line-height: 1; margin: 26px 0 18px; color: var(--ink); }
+  .letter-body { font-family: var(--hand); font-size: calc(28px * var(--hs)); line-height: 1.3; color: var(--ink-soft); max-width: 390px; }
+  .letter-body p { margin: 0 0 14px; }
+  .letter-body em { font-style: normal; color: var(--ink); }
+  .sign { font-family: var(--hand); font-size: calc(28px * var(--hs)); color: var(--ink-soft); margin-top: 18px; }
+
+  .question { font-size: var(--t-lg); line-height: 1.2; font-weight: 400; margin: 0 0 8px; }
+  .helper { color: var(--ink-soft); margin: 0 0 22px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .chip { font: inherit; font-size: var(--t-sm); color: var(--ink); padding: 6px 13px; border-radius: 999px; border: 1px solid rgba(62,46,37,.32); background: rgba(255,255,255,.35); }
+  .chip::before { content: "+ "; color: var(--ink-soft); }
+  .write { width: 100%; font: inherit; color: var(--ink); background: transparent; border: 0; border-bottom: 1.5px solid rgba(62,46,37,.45); padding: 8px 2px; outline: 0; }
+  .write::placeholder { color: rgba(62,46,37,.42); }
+  .added { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; }
+  .added li { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; }
+  .added .x { margin-left: auto; color: var(--ink-soft); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(62,46,37,.35); translate: 0 -1px; }
+  .row { display: flex; align-items: center; gap: 22px; margin-top: 18px; }
+  .link { font-size: var(--t-sm); color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 1px; }
+  .link.quiet { color: var(--ink-soft); border-bottom-color: rgba(62,46,37,.3); }
+  .hint { font-size: var(--t-sm); color: var(--ink-soft); }
+
+  /* ---------- controls ---------- */
+  .proto { position: fixed; left: 50%; bottom: 16px; translate: -50% 0; z-index: 70; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; align-items: center;
+    background: rgba(43, 33, 29, .94); color: #F6EEE1; padding: 6px; border-radius: 18px; font: 13px/1 Georgia, serif; max-width: calc(100vw - 24px); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .proto .lbl { padding: 0 8px 0 10px; opacity: .7; }
+  .proto button { all: unset; cursor: pointer; padding: 7px 11px; border-radius: 999px; white-space: nowrap; }
+  .proto button:hover { background: rgba(255,255,255,.1); }
+  .proto button[aria-pressed="true"] { background: #F6EEE1; color: #3E2E25; }
+  .proto button:focus-visible { outline: 2px solid #D9A441; }
+  .note { position: fixed; top: 14px; left: 50%; translate: -50% 0; z-index: 70; background: rgba(43,33,29,.9); color: #F6EEE1; font: 13px/1.3 Georgia, serif; padding: 8px 14px; border-radius: 999px; white-space: nowrap; }
+
+  @media (max-width: 860px) {
+    .desk { padding: 70px 12px 150px; place-items: start center; }
+    .journal { grid-template-columns: 1fr; min-height: 0; }
+    .pg { padding: 28px 20px 44px; }
+    .pg.left { border-radius: 5px 5px 0 0; padding-bottom: 8px; }
+    .pg.right { border-radius: 0 0 5px 5px; }
+    .pg.left .folio, .spine, .ribbon, .sketch { display: none; }
+    .pg.right .folio { right: 20px; }
+    .dear { font-size: calc(40px * var(--hs)); margin: 4px 0 10px; }
+    .letter-body, .sign { font-size: calc(23px * var(--hs)); }
+    :root { --t-lg: calc(24px * var(--ps)); }
+    .added { grid-template-columns: 1fr; }
+    .note { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="note" id="note"></div>
+
+<div class="desk">
+  <div class="scene">
+    <!-- desk + objects, drawn with ink outlines, grain and a light from the top left -->
+    <svg class="art" viewBox="0 0 1800 1100" aria-hidden="true">
+      <defs>
+        <!-- wobbly hand-drawn edges plus a brown pencil grain clipped to each shape -->
+        <filter id="drawn" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="3" result="warp"/>
+          <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="wob"/>
+          <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="8" result="n"/>
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 .28  0 0 0 0 .18  0 0 0 0 .1  0 0 0 .7 -.22" result="nn"/>
+          <feComposite in="nn" in2="wob" operator="in" result="grain"/>
+          <feMerge><feMergeNode in="wob"/><feMergeNode in="grain"/></feMerge>
+        </filter>
+        <filter id="cast" x="-20%" y="-20%" width="150%" height="150%">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="7"/>
+          <feOffset dx="14" dy="16"/>
+          <feComponentTransfer><feFuncA type="linear" slope=".38"/></feComponentTransfer>
+          <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="soft" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+        <radialGradient id="coffee" cx="42%" cy="40%" r="65%"><stop offset="0" stop-color="#9A5A32"/><stop offset="1" stop-color="#5C3119"/></radialGradient>
+        <radialGradient id="flame" cx="50%" cy="65%" r="60%"><stop offset="0" stop-color="#FFF4D0"/><stop offset=".6" stop-color="#FFD27A"/><stop offset="1" stop-color="#F2A44A"/></radialGradient>
+        <radialGradient id="candleGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="rgba(255,210,130,.55)"/><stop offset="1" stop-color="rgba(255,210,130,0)"/></radialGradient>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2D7AE"/><stop offset="1" stop-color="#E6B488"/></linearGradient>
+      </defs>
+
+      <g id="planks" filter="url(#drawn)"></g>
+
+      <g stroke="#4A3427" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+
+        <!-- record player, three-quarter view -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(-40 150) rotate(-7)">
+          <rect x="0" y="16" width="360" height="330" rx="18" fill="#5A3A25"/>
+          <rect x="0" y="0" width="360" height="330" rx="18" fill="#7C5336"/>
+          <path d="M14 300 V30 Q14 14 30 14 H330" fill="none" stroke="rgba(255,226,190,.25)" stroke-width="3"/>
+          <ellipse cx="165" cy="170" rx="148" ry="140" fill="#2B2422"/>
+          <ellipse cx="165" cy="170" rx="138" ry="130" fill="#1C1716" stroke-width="1.5"/>
+          <g fill="none" stroke="#3B3330" stroke-width="1.1">
+            <ellipse cx="165" cy="170" rx="124" ry="117"/><ellipse cx="165" cy="170" rx="110" ry="104"/><ellipse cx="165" cy="170" rx="96" ry="91"/><ellipse cx="165" cy="170" rx="82" ry="78"/><ellipse cx="165" cy="170" rx="68" ry="65"/>
+          </g>
+          <path d="M60 110 A130 122 0 0 1 220 50" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="12"/>
+          <path d="M250 260 A130 122 0 0 1 120 292" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="8"/>
+          <ellipse cx="165" cy="170" rx="48" ry="46" fill="#DDB75C" stroke-width="1.6"/>
+          <path d="M140 160 H190 M146 172 H184" stroke="rgba(74,52,39,.55)" stroke-width="1.4"/>
+          <circle cx="165" cy="170" r="4" fill="#4A3427" stroke="none"/>
+          <path d="M318 58 L292 210 L262 240" fill="none" stroke-width="11"/>
+          <path d="M318 58 L292 210 L262 240" fill="none" stroke="#E9E1D5" stroke-width="6.5"/>
+          <rect x="246" y="228" width="26" height="34" rx="4" fill="#D3C8B8" transform="rotate(38 259 245)"/>
+          <rect x="252" y="250" width="10" height="7" fill="#B5533A" stroke-width="1.2" transform="rotate(38 257 253)"/>
+          <circle cx="318" cy="58" r="23" fill="#DDD3C4"/><circle cx="318" cy="58" r="9" fill="#AFA190"/>
+          <circle cx="318" cy="292" r="17" fill="#DDD3C4"/><circle cx="276" cy="302" r="7" fill="#C8714E"/>
+        </g></g>
+
+        <!-- postcards tucked under the journal -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(500 70) rotate(6)">
+          <rect x="18" y="10" width="200" height="140" rx="4" fill="#8FA3B0"/>
+          <rect x="6" y="4" width="200" height="140" rx="4" fill="#E9DCC6"/>
+          <rect x="0" y="0" width="200" height="140" rx="4" fill="#F6EEDF"/>
+          <g stroke-width="1.3">
+            <path d="M60 120 C 62 90, 70 70, 78 52 M100 120 C 100 92, 104 72, 112 50 M140 120 C 138 96, 132 80, 128 62" fill="none" stroke="#6F7D4E"/>
+            <path d="M70 92 c -14 -4 -20 -14 -18 -22 c 10 2 18 10 18 22z M108 86 c 14 -6 22 -4 24 -12 c -12 -2 -20 4 -24 12z" fill="#93A774"/>
+            <g fill="#E3A4A0"><circle cx="78" cy="44" r="8"/><circle cx="88" cy="50" r="8"/><circle cx="70" cy="52" r="8"/><circle cx="80" cy="58" r="8"/></g>
+            <circle cx="79" cy="51" r="4" fill="#B5533A"/>
+            <g fill="#E3A4A0"><circle cx="112" cy="40" r="7"/><circle cx="121" cy="46" r="7"/><circle cx="105" cy="47" r="7"/><circle cx="114" cy="53" r="7"/></g>
+            <circle cx="113" cy="46" r="3.5" fill="#B5533A"/>
+            <circle cx="128" cy="58" r="6" fill="#F3D36B"/>
+          </g>
+        </g></g>
+
+        <!-- watercolour palette and brush -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(1500 380) rotate(10)">
+          <rect x="0" y="0" width="232" height="112" rx="10" fill="#D6CAB9"/>
+          <rect x="9" y="9" width="214" height="94" rx="6" fill="#EEE6D9" stroke-width="1.5"/>
+          <g stroke-width="1.4" id="pans"></g>
+          <g transform="translate(20 140) rotate(-6)">
+            <rect x="0" y="0" width="190" height="10" rx="5" fill="#3F5C4B"/>
+            <rect x="188" y="-1" width="26" height="12" fill="#CFC6B8"/>
+            <path d="M214 -2 C 232 0, 240 5, 248 5 C 240 6, 232 11, 214 12 Z" fill="#8A5A3C"/>
+            <path d="M236 3 C 242 4, 246 5, 248 5 C 245 6, 241 7, 236 8 Z" fill="#C8714E" stroke-width="1"/>
+          </g>
+        </g></g>
+
+        <!-- mug, three-quarter view -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(1480 140)">
+          <ellipse cx="112" cy="160" rx="106" ry="60" fill="#EDE3D2"/>
+          <ellipse cx="112" cy="156" rx="72" ry="38" fill="#E2D4BE" stroke-width="1.4"/>
+          <path d="M178 104 C 226 100, 228 158, 172 160" fill="none" stroke-width="15"/>
+          <path d="M178 104 C 226 100, 228 158, 172 160" fill="none" stroke="#F6EFE3" stroke-width="9"/>
+          <path d="M42 98 L50 178 Q112 210 174 178 L182 98 Z" fill="#F6EFE3"/>
+          <path d="M140 104 L150 184 Q166 182 174 178 L182 98 Z" fill="rgba(120,86,58,.16)" stroke="none"/>
+          <path d="M94 150 c -8 -10 -20 -2 -12 8 l 12 12 l 12 -12 c 8 -10 -4 -18 -12 -8z" fill="#9CAF88" stroke-width="1.4"/>
+          <ellipse cx="112" cy="98" rx="70" ry="25" fill="#FAF5EC"/>
+          <ellipse cx="112" cy="100" rx="60" ry="19" fill="url(#coffee)" stroke-width="1.4"/>
+          <ellipse cx="96" cy="95" rx="15" ry="5" fill="rgba(255,255,255,.35)" stroke="none"/>
+        </g></g>
+
+        <!-- candle in a glass -->
+        <g transform="translate(1540 560)">
+          <circle cx="42" cy="20" r="90" fill="url(#candleGlow)" stroke="none"/>
+          <g filter="url(#cast)"><g filter="url(#drawn)">
+            <path d="M6 30 V112 Q6 124 18 124 H66 Q78 124 78 112 V30" fill="rgba(255,250,240,.28)"/>
+            <path d="M10 66 V110 Q10 120 20 120 H64 Q74 120 74 110 V66 Z" fill="#F3E7D2" stroke-width="1.5"/>
+            <ellipse cx="42" cy="66" rx="32" ry="9" fill="#FBF3E3" stroke-width="1.5"/>
+            <ellipse cx="42" cy="30" rx="36" ry="10" fill="none"/>
+            <path d="M42 64 V54" stroke-width="1.6"/>
+            <path d="M42 52 C 34 42, 38 30, 42 22 C 46 30, 50 42, 42 52 Z" fill="url(#flame)" stroke="#C8714E" stroke-width="1.2"/>
+            <path d="M20 44 V100" stroke="rgba(255,255,255,.55)" stroke-width="3"/>
+          </g></g>
+        </g>
+
+        <!-- plant, three-quarter view -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(1520 760)" id="plant"></g></g>
+
+        <!-- polaroid -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(170 400) rotate(-9)">
+          <rect x="0" y="0" width="160" height="190" rx="3" fill="#FBF7EF"/>
+          <rect x="12" y="12" width="136" height="128" fill="url(#sky)" stroke-width="1.5"/>
+          <circle cx="106" cy="50" r="14" fill="#F4C66E" stroke-width="1.4"/>
+          <path d="M12 140 V100 L48 68 L80 104 L110 80 L148 112 V140 Z" fill="#8FA3B0" stroke-width="1.4"/>
+          <path d="M12 140 V118 Q46 98 80 122 Q114 104 148 124 V140 Z" fill="#7E9461" stroke-width="1.4"/>
+          <g fill="#D98A4E" stroke-width="1.1"><circle cx="30" cy="124" r="7"/><circle cx="128" cy="126" r="6"/></g>
+          <path d="M40 166 C 60 160, 80 170, 100 164 S 126 166, 132 164" fill="none" stroke="rgba(74,52,39,.5)" stroke-width="1.4"/>
+          <rect x="52" y="-12" width="60" height="22" fill="rgba(156,175,136,.8)" stroke-width="1.2" transform="rotate(-4 82 0)"/>
+        </g></g>
+
+        <!-- glasses -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(90 600) rotate(16)">
+          <path d="M24 48 L-8 14 M214 48 L246 14" fill="none" stroke-width="5"/>
+          <ellipse cx="66" cy="62" rx="44" ry="40" fill="rgba(210,226,232,.28)" stroke-width="6"/>
+          <ellipse cx="174" cy="62" rx="44" ry="40" fill="rgba(210,226,232,.28)" stroke-width="6"/>
+          <path d="M108 54 Q120 40 132 54" fill="none" stroke-width="5"/>
+          <path d="M42 42 A30 28 0 0 1 72 32 M150 42 A30 28 0 0 1 180 32" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3"/>
+        </g></g>
+
+        <!-- books -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(10 1010) rotate(-6) scale(.85)">
+          <rect x="0" y="40" width="290" height="22" fill="#F1E7D6"/>
+          <path d="M6 46 H284 M6 52 H284 M6 58 H284" stroke="rgba(74,52,39,.3)" stroke-width="1"/>
+          <rect x="0" y="-150" width="290" height="190" rx="4" fill="#8FA3B0"/>
+          <rect x="30" y="-110" width="120" height="34" rx="2" fill="#EFE6D6" stroke-width="1.4"/>
+          <rect x="40" y="-60" width="270" height="18" fill="#F1E7D6" transform="rotate(4 40 -60)"/>
+          <rect x="40" y="-230" width="270" height="172" rx="4" fill="#C8714E" transform="rotate(4 40 -60)"/>
+          <path d="M80 -190 H200" stroke="rgba(255,240,220,.7)" stroke-width="3" transform="rotate(4 40 -60)"/>
+        </g></g>
+
+        <!-- pencils -->
+        <g filter="url(#cast)"><g filter="url(#drawn)" transform="translate(330 960) rotate(-22)">
+          <polygon points="34,6 34,24 4,15" fill="#E8C9A0"/><polygon points="12,12.6 12,17.4 4,15" fill="#4A3427" stroke-width="1"/>
+          <rect x="34" y="6" width="232" height="18" fill="#D9A441"/><rect x="266" y="5" width="15" height="20" fill="#C9C0B2"/><rect x="281" y="5.5" width="15" height="19" rx="3" fill="#D4A5A0"/>
+          <g transform="translate(30 34)">
+            <polygon points="34,6 34,22 6,14" fill="#E8C9A0"/><polygon points="12,12 12,16 6,14" fill="#4A3427" stroke-width="1"/>
+            <rect x="34" y="6" width="200" height="16" fill="#7E9461"/>
+          </g>
+        </g></g>
+      </g>
+
+      <!-- fairy lights draped across the top of the desk -->
+      <g id="lights"></g>
+    </svg>
+
+    <!-- small things that overlap the journal's edge -->
+    <svg class="art top" viewBox="0 0 1800 1100" aria-hidden="true">
+      <g id="flowersTop" filter="url(#drawn)" stroke="#4A3427" stroke-linejoin="round"></g>
+      <g class="steam" transform="translate(1555 40)">
+        <path d="M30 170 C 15 140, 50 120, 32 92 S 44 52, 34 30"/>
+        <path d="M58 170 C 44 142, 78 122, 60 96 S 72 58, 62 36"/>
+        <path d="M86 170 C 70 140, 104 120, 86 92 S 98 52, 88 30"/>
+      </g>
+    </svg>
+
+    <div class="journal">
+      <div class="spine"></div>
+      <div class="ribbon"></div>
+      <section class="pg left">
+        <div class="dear">Dear 2027,</div>
+        <div class="letter-body">
+          <p>This year is about <em>a calmer, slower year</em>.</p>
+          <p>I'll make room for <em>sleep</em>, <em>move</em>, <em>eat well</em>, <em>read more</em>.</p>
+        </div>
+        <div class="sign">— me, 30 Dec 2026</div>
+        <!-- a pencil botanical sketch in the margin, like the journals in the moodboard -->
+        <svg class="sketch" viewBox="0 0 150 170" fill="none" stroke="#7C5A3E" stroke-width="1.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M40 165 C 44 120, 48 80, 62 40"/>
+          <path d="M46 130 c -14 -4 -22 -14 -22 -24 c 12 2 20 10 22 24 M50 104 c 12 -8 22 -8 28 -18 c -14 -2 -24 6 -28 18 M54 82 c -12 -6 -18 -16 -16 -26 c 10 4 16 12 16 26"/>
+          <g transform="translate(62 36)"><path d="M0 0 c -6 -10 -2 -20 0 -24 c 2 4 6 14 0 24 M0 0 c 8 -8 18 -8 22 -6 c -4 4 -12 10 -22 6 M0 0 c 10 2 16 10 16 14 c -6 0 -14 -4 -16 -14 M0 0 c -10 4 -18 2 -22 0 c 4 -4 14 -6 22 0 M0 0 c -4 10 -12 14 -16 14 c 0 -6 6 -12 16 -14"/><circle cx="0" cy="0" r="3"/></g>
+          <path d="M100 165 C 102 140, 108 118, 118 96 M108 140 l -10 -6 M112 124 l 10 -6 M114 112 l -9 -7"/>
+          <path d="M18 160 H130" stroke-dasharray="2 5" opacity=".6"/>
+        </svg>
+        <div class="folio">1</div>
+      </section>
+      <section class="pg right">
+        <h2 class="question">What would make it happen?</h2>
+        <p class="helper">Up to eight.</p>
+        <div class="chips"><span class="chip">Unplug</span><span class="chip">People</span><span class="chip">Learn</span><span class="chip">Money</span><span class="chip">Create</span></div>
+        <input class="write" placeholder="Or add your own" aria-label="Add a sub-goal">
+        <ul class="added">
+          <li><span class="dot" style="--c:#9CAF88"></span>Sleep<span class="x">×</span></li>
+          <li><span class="dot" style="--c:#C8714E"></span>Move<span class="x">×</span></li>
+          <li><span class="dot" style="--c:#D9A441"></span>Eat well<span class="x">×</span></li>
+          <li><span class="dot" style="--c:#8FA3B0"></span>Read more<span class="x">×</span></li>
+        </ul>
+        <div class="row"><span class="link">Turn the page →</span><span class="hint">4 of 8</span><span class="link quiet">Back</span></div>
+        <div class="folio">2</div>
+      </section>
+    </div>
+  </div>
+  <div class="sepia"></div>
+  <div class="grade"></div>
+</div>
+
+<div class="proto" role="toolbar" aria-label="Type pairing">
+  <span class="lbl">Type</span>
+  <button data-p="e" aria-pressed="true">Chosen · Garamond + Reenie Beanie</button>
+  <button data-p="a" aria-pressed="false">A · Garamond + Nanum Pen</button>
+  <button data-p="b" aria-pressed="false">B · Alegreya + Gaegu</button>
+  <button data-p="c" aria-pressed="false">C · Caslon + Reenie Beanie</button>
+  <button data-p="d" aria-pressed="false">D · IM Fell + Nothing You Could Do</button>
+  <button data-p="now" aria-pressed="false">Current · Fraunces + Caveat</button>
+</div>
+
+<script>
+const INK = "#4A3427";
+const ns = "http://www.w3.org/2000/svg";
+
+// ---------- type pairings ----------
+const PAIRS = {
+  e: { print: '"EB Garamond"', hand: '"Reenie Beanie"', ps: 1.1, hs: 1.2, note: "Julia's pick: Garamond print + scratchy real-pen handwriting." },
+  a: { print: '"EB Garamond"', hand: '"Nanum Pen Script"', ps: 1.1, hs: 1.3, note: "Old book + ballpoint pen. Classic, quiet, very journal." },
+  b: { print: '"Alegreya"', hand: '"Gaegu"', ps: 1.05, hs: .95, note: "Calligraphic book serif + soft rounded handwriting. The coziest." },
+  c: { print: '"Libre Caslon Text"', hand: '"Reenie Beanie"', ps: .92, hs: 1.2, note: "Literary Caslon + scratchy real-pen handwriting. The most bookish." },
+  d: { print: '"IM Fell English"', hand: '"Nothing You Could Do"', ps: 1.05, hs: 1, note: "Letterpress with real ink texture + flowing cursive. The most vintage." },
+  now: { print: '"Fraunces"', hand: '"Caveat"', ps: 1, hs: 1, note: "What the prototype uses today, for comparison." },
+};
+function setPair(k) {
+  const p = PAIRS[k], r = document.documentElement.style;
+  r.setProperty("--print", `${p.print}, Georgia, serif`);
+  r.setProperty("--hand", `${p.hand}, cursive`);
+  r.setProperty("--ps", p.ps); r.setProperty("--hs", p.hs);
+  document.querySelectorAll(".proto button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === k));
+  document.getElementById("note").textContent = p.note;
+}
+document.querySelectorAll(".proto button").forEach(b => b.onclick = () => setPair(b.dataset.p));
+
+// ---------- drawn wooden planks ----------
+(function planks() {
+  const tones = ["#B98C5F", "#AE8156", "#BD9266", "#A97C51", "#B48759"];
+  let out = "";
+  for (let i = 0; i < 11; i++) {
+    const y = -20 + i * 104, t = tones[i % tones.length];
+    out += `<rect x="-20" y="${y}" width="1840" height="104" fill="${t}"/>`;
+    out += `<rect x="-20" y="${y + 2}" width="1840" height="5" fill="rgba(255,232,196,.14)"/>`;
+    for (let k = 0; k < 3; k++) {
+      const yy = y + 26 + k * 26 + (i % 2) * 6;
+      out += `<path d="M-20 ${yy} C 260 ${yy - 8}, 520 ${yy + 10}, 840 ${yy} S 1400 ${yy - 9}, 1840 ${yy + 5}" fill="none" stroke="rgba(92,58,32,.22)" stroke-width="1.3"/>`;
+    }
+    const jx = 180 + ((i * 437) % 1400);
+    out += `<path d="M${jx} ${y} V${y + 104}" stroke="rgba(74,46,28,.55)" stroke-width="2"/>`;
+    if (i % 3 === 1) out += `<ellipse cx="${(jx + 520) % 1700}" cy="${y + 54}" rx="16" ry="7" fill="rgba(92,58,32,.28)" stroke="rgba(74,46,28,.4)" stroke-width="1.2"/>`;
+    out += `<path d="M-20 ${y} H1840" stroke="rgba(66,40,24,.6)" stroke-width="2.4"/>`;
+  }
+  document.getElementById("planks").innerHTML = out;
+})();
+
+// ---------- paint pans ----------
+document.getElementById("pans").innerHTML = ["#9CAF88", "#C8714E", "#D9A441", "#8FA3B0", "#8C6A7C", "#D4A5A0", "#6F7D4E", "#B88A6A", "#C99A3A", "#5E8A8A", "#7A4E33", "#EFE2C8"]
+  .map((c, i) => { const x = 18 + (i % 6) * 34, y = 16 + Math.floor(i / 6) * 42;
+    return `<rect x="${x}" y="${y}" width="28" height="36" rx="4" fill="${c}"/><ellipse cx="${x + 10}" cy="${y + 12}" rx="6" ry="4" fill="rgba(255,255,255,.3)" stroke="none"/>`; }).join("");
+
+// ---------- plant: leaves with outlines and veins, above a terracotta pot ----------
+(function plant() {
+  const greens = ["#7E9461", "#6A8050", "#93A774", "#5F7447", "#879C68"];
+  const leaves = [[-150, 120], [-120, 128], [-95, 116], [-70, 130], [-45, 120], [-20, 126], [5, 112], [-160, 96], [-30, 100], [-110, 104]];
+  let out = `<path d="M10 110 L28 230 Q100 262 172 230 L190 110 Z" fill="#C8714E"/>
+    <path d="M140 116 L154 238 Q166 234 172 230 L190 110 Z" fill="rgba(90,40,20,.18)" stroke="none"/>
+    <ellipse cx="100" cy="110" rx="92" ry="30" fill="#D27F5A"/><ellipse cx="100" cy="112" rx="78" ry="22" fill="#5A3B2A" stroke-width="1.6"/>`;
+  leaves.forEach(([a, len], i) => {
+    const g = greens[i % greens.length];
+    out += `<g transform="translate(100 110) rotate(${a + 90})">
+      <path d="M0 0 C ${len * .25} -24, ${len * .7} -26, ${len} 0 C ${len * .7} 26, ${len * .25} 24, 0 0 Z" fill="${g}" stroke-width="1.8"/>
+      <path d="M4 0 H${len - 8}" stroke="rgba(40,52,28,.55)" stroke-width="1.2" fill="none"/>
+      <path d="M${len * .3} 0 l 14 -10 M${len * .5} 0 l 14 -10 M${len * .3} 0 l 14 10 M${len * .5} 0 l 14 10 M${len * .7} 0 l 10 -7 M${len * .7} 0 l 10 7" stroke="rgba(40,52,28,.35)" stroke-width="1" fill="none"/>
+      <path d="M${len * .2} -10 C ${len * .4} -18, ${len * .6} -18, ${len * .75} -10" stroke="rgba(255,255,255,.25)" stroke-width="2" fill="none"/>
+    </g>`;
+  });
+  document.getElementById("plant").innerHTML = out;
+})();
+
+// ---------- scattered flowers ----------
+function daisy(x, y, r, rot) {
+  let p = "";
+  for (let i = 0; i < 12; i++) p += `<ellipse cx="0" cy="${-r * .55}" rx="${r * .2}" ry="${r * .5}" transform="rotate(${i * 30})" fill="#FBF6EC" stroke-width="1"/>`;
+  return `<g transform="translate(${x} ${y}) rotate(${rot})">${p}<circle r="${r * .27}" fill="#E0B14A" stroke-width="1"/><circle r="${r * .12}" fill="rgba(160,100,30,.4)" stroke="none"/></g>`;
+}
+function pink(x, y, r, rot) {
+  let p = "";
+  for (let i = 0; i < 5; i++) p += `<circle cx="0" cy="${-r * .45}" r="${r * .42}" transform="rotate(${i * 72})" fill="#E3A4A0" stroke-width="1"/>`;
+  return `<g transform="translate(${x} ${y}) rotate(${rot})">${p}<circle r="${r * .2}" fill="#B5533A" stroke-width="1"/></g>`;
+}
+function sprig(x, y, rot) {
+  return `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M0 0 C 6 -20, 10 -40, 8 -60" fill="none" stroke="#5F7447" stroke-width="1.6"/>
+    ${[-14, -30, -46].map((yy, i) => `<path d="M${4 + i} ${yy} c ${i % 2 ? 14 : -14} -4 ${i % 2 ? 20 : -20} -14 ${i % 2 ? 18 : -18} -20 c ${i % 2 ? -10 : 10} 2 ${i % 2 ? -18 : 18} 10 ${i % 2 ? -18 : 18} 20z" fill="#93A774" stroke-width="1"/>`).join("")}</g>`;
+}
+document.getElementById("flowersTop").innerHTML =
+  daisy(330, 880, 15, 10) + pink(360, 905, 12, 0) + sprig(312, 905, -40) +
+  daisy(1462, 236, 13, -8) + pink(1484, 260, 11, 20) +
+  daisy(1420, 892, 12, 30) + sprig(1446, 900, 50) +
+  daisy(430, 50, 14, 0) + pink(1380, 120, 12, 0) + daisy(1700, 690, 14, 12) + pink(260, 700, 11, 0) + daisy(300, 560, 12, 40);
+
+// ---------- fairy lights ----------
+(function lights() {
+  const g = document.getElementById("lights");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M100 110 Q 300 190 520 124 T 940 124 T 1360 124 T 1780 120");
+  path.setAttribute("fill", "none"); path.setAttribute("stroke", "#3A2A20"); path.setAttribute("stroke-width", "1.8");
+  g.appendChild(path);
+  const L = path.getTotalLength();
+  for (let i = 1; i < 26; i++) {
+    const p = path.getPointAtLength((L / 26) * i);
+    const b = document.createElementNS(ns, "g");
+    b.innerHTML = `<circle class="bokeh" cx="${p.x}" cy="${p.y + 11}" r="18" fill="#FFD27A" opacity=".8" filter="url(#soft)" style="animation-delay:${(i * .41) % 3.4}s"/>
+      <rect x="${p.x - 2.5}" y="${p.y}" width="5" height="5" rx="1" fill="#3A2A20"/>
+      <path d="M${p.x} ${p.y + 4} c -5 3 -6 9 -4 12 c 2 3 6 3 8 0 c 2 -3 1 -9 -4 -12z" fill="#FFE7A6" stroke="#8A6A3A" stroke-width="1"/>`;
+    g.appendChild(b);
+  }
+})();
+
+const q = new URLSearchParams(location.search);
+setPair(q.get("p") || "e");
+</script>
+</body>
+</html>

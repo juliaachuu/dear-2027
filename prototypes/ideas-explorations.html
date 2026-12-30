@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideas explorations — Harada board prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400&family=Reenie+Beanie&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F5ECDD; --page-edge: #E4D4BB; --ink: #3E2E25; --ink-soft: #7C6858; --pencil: #9A8E84;
+    --line: rgba(62, 46, 37, .16); --outline: rgba(74, 52, 39, .55); --terracotta: #C8714E;
+    --serif: "EB Garamond", Georgia, serif; --hand: "Reenie Beanie", cursive;
+    --t-lg: 31px; --t-md: 19px; --t-sm: 15px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: var(--serif); font-size: var(--t-md); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .desk { min-height: 100vh; display: grid; place-items: center; padding: 60px 24px 120px;
+    background: repeating-linear-gradient(180deg, #B48759 0 102px, rgba(66,40,24,.55) 102px 104px, #AE8156 104px 206px, rgba(66,40,24,.55) 206px 208px); }
+  .journal { position: relative; z-index: 0; display: grid; grid-template-columns: 1fr 1fr; width: min(1120px, 100%); min-height: 660px; border-radius: 5px;
+    box-shadow: 0 0 0 1.5px var(--outline), 0 3px 0 1.5px var(--outline), 0 30px 46px -18px rgba(40,18,6,.55), 14px 18px 26px rgba(40,18,6,.28); }
+  .pg { position: relative; padding: 52px 56px 56px; }
+  .pg.left { border-radius: 5px 0 0 5px; background: radial-gradient(ellipse 90% 80% at 45% 45%, var(--paper) 60%, #EADBC3), linear-gradient(90deg, transparent 88%, var(--page-edge)); background-blend-mode: multiply; }
+  .pg.right { border-radius: 0 5px 5px 0; background: radial-gradient(ellipse 90% 80% at 55% 45%, var(--paper) 60%, #EADBC3), linear-gradient(270deg, transparent 88%, var(--page-edge)); background-blend-mode: multiply; }
+  .spine { position: absolute; left: 50%; top: 0; bottom: 0; width: 44px; translate: -50% 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(80,50,30,.18) 44%, rgba(74,52,39,.45) 50%, rgba(80,50,30,.18) 56%, transparent); }
+  .dear { font-family: var(--hand); font-size: 65px; line-height: 1; margin: 26px 0 18px; }
+  .intro-line { color: var(--ink-soft); line-height: 1.5; max-width: 340px; margin: 0; }
+  .note { position: absolute; left: 56px; right: 56px; bottom: 56px; font-size: var(--t-sm); color: var(--ink-soft); line-height: 1.5; }
+  .note b { font-weight: 400; color: var(--ink); }
+
+  .step { display: flex; flex-direction: column; min-height: 552px; }
+  .goal-line { font-family: var(--hand); font-size: 36px; line-height: 1.15; margin: 0 0 18px; }
+  .question { font-size: var(--t-lg); font-weight: 400; line-height: 1.2; margin: 0 0 8px; }
+  .helper { color: var(--ink-soft); margin: 0 0 22px; }
+  .write { width: 100%; font-family: var(--hand); font-size: 36px; color: var(--ink); background: transparent; border: 0; border-bottom: 1.5px solid rgba(62,46,37,.45); padding: 2px 2px 6px; outline: 0; }
+  .write::placeholder { color: rgba(62,46,37,.42); }
+  .added { list-style: none; padding: 0; margin: 14px 0 0; max-width: 420px; }
+  .added li { display: flex; align-items: baseline; gap: 10px; font-family: var(--hand); font-size: 28px; line-height: 1.05; padding: 1px 0; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(62,46,37,.35); translate: 0 -2px; flex: none; }
+  .added .x { margin-left: auto; color: var(--ink-soft); font-family: var(--serif); font-size: var(--t-sm); }
+  .ideas { margin-top: auto; padding-top: 16px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; font-size: var(--t-sm); }
+  .link { color: var(--ink); border-bottom: 1px solid var(--ink); }
+  .link.quiet { color: var(--ink-soft); border-bottom-color: rgba(62,46,37,.3); }
+  .hint { color: var(--ink-soft); }
+  button { font: inherit; color: inherit; }
+  button:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; border-radius: 3px; }
+
+  /* A · pencilled in: faint graphite suggestions you trace over in ink */
+  .v-pencil { display: flex; flex-wrap: wrap; gap: 4px 26px; align-items: baseline; }
+  .v-pencil .lbl { font-family: var(--hand); font-size: 26px; color: var(--pencil); width: 100%; margin-bottom: 2px; }
+  .v-pencil button { all: unset; cursor: pointer; font-family: var(--hand); font-size: 30px; color: var(--pencil); opacity: .75; transition: color .2s, opacity .2s; }
+  .v-pencil button:nth-child(odd) { rotate: -2deg; } .v-pencil button:nth-child(even) { rotate: 1.5deg; }
+  .v-pencil button:hover { color: var(--ink); opacity: 1; }
+
+  /* B · sticky notes */
+  .v-sticky { display: flex; gap: 14px; flex-wrap: wrap; padding-top: 6px; }
+  .v-sticky button { all: unset; cursor: pointer; width: 86px; height: 70px; padding: 8px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center;
+    font-size: var(--t-sm); line-height: 1.15; color: var(--ink); background: var(--bg); box-shadow: 0 0 0 1px rgba(74,52,39,.25), 2px 4px 6px rgba(40,18,6,.18);
+    transition: transform .18s, box-shadow .18s; clip-path: polygon(0 0, 100% 0, 100% 86%, 88% 100%, 0 100%); }
+  .v-sticky button:hover { transform: translateY(-4px) rotate(0deg) !important; box-shadow: 0 0 0 1px rgba(74,52,39,.25), 4px 10px 12px rgba(40,18,6,.22); }
+
+  /* C · workbook checklist, like a printed guided journal */
+  .v-check .lbl { font-size: var(--t-sm); color: var(--ink-soft); margin-bottom: 6px; }
+  .v-check ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px 16px; }
+  .v-check button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 9px; font-size: var(--t-md); padding: 2px 0; }
+  .v-check .box { width: 15px; height: 15px; border: 1.3px solid var(--ink-soft); border-radius: 2px; position: relative; flex: none; }
+  .v-check button:hover .box { border-color: var(--ink); }
+  .v-check .tick { position: absolute; left: -2px; top: -8px; width: 22px; overflow: visible; }
+
+  /* D · one quiet sentence */
+  .v-inline { font-size: var(--t-md); color: var(--ink-soft); line-height: 1.7; }
+  .v-inline button { all: unset; cursor: pointer; color: var(--ink); border-bottom: 1px dotted rgba(62,46,37,.6); }
+  .v-inline button:hover { border-bottom-style: solid; }
+
+  /* E · paper tabs tucked into the page edge */
+  /* tucked behind the page, so only the outer edge peeks onto the desk */
+  .v-tabs { position: absolute; right: -84px; top: 150px; display: flex; flex-direction: column; gap: 8px; z-index: -1; }
+  .v-tabs button { all: unset; cursor: pointer; width: 118px; padding: 8px 10px 8px 42px; box-sizing: border-box; font-size: var(--t-sm); line-height: 1.1; color: var(--ink);
+    background: var(--bg); border-radius: 0 6px 6px 0; box-shadow: 0 0 0 1px rgba(74,52,39,.3), 3px 3px 5px rgba(40,18,6,.18); transition: transform .18s; }
+  .v-tabs button:hover { transform: translateX(10px); }
+  .tabs-hint { font-size: var(--t-sm); color: var(--ink-soft); text-align: right; }
+  /* G · ghost lines: faint printed sample answers waiting in the empty rows */
+  .added li.ghost { font-family: var(--serif); font-size: var(--t-md); color: var(--pencil); cursor: pointer; border-bottom: 1px dotted rgba(62,46,37,.3); padding: 4px 0 2px; max-width: 300px; }
+  .added li.ghost .dot { background: transparent; box-shadow: 0 0 0 1px rgba(62,46,37,.3); }
+  .added li.ghost:hover { color: var(--ink); }
+  .added li.ghost .eg { font-size: var(--t-sm); color: var(--pencil); margin-left: auto; }
+
+  /* F · one idea at a time */
+  .v-one { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  .v-one .lbl { color: var(--ink-soft); }
+  .v-one .idea { font-family: var(--hand); font-size: 34px; color: var(--ink); }
+  .v-one button { all: unset; cursor: pointer; font-size: var(--t-sm); color: var(--ink); border-bottom: 1px solid var(--ink); }
+  .v-one button.quiet { color: var(--ink-soft); border-bottom-color: rgba(62,46,37,.3); }
+
+  .proto { position: fixed; left: 50%; bottom: 16px; translate: -50% 0; z-index: 70; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; justify-content: center;
+    background: rgba(43,33,29,.94); color: #F6EEE1; padding: 6px; border-radius: 999px; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .proto button { all: unset; cursor: pointer; padding: 7px 12px; border-radius: 999px; white-space: nowrap; }
+  .proto button[aria-pressed="true"] { background: #F6EEE1; color: var(--ink); }
+  .proto button:focus-visible { outline: 2px solid #D9A441; }
+</style>
+</head>
+<body>
+<div class="desk">
+  <div class="journal">
+    <div class="spine"></div>
+    <section class="pg left">
+      <div class="dear">Dear 2027,</div>
+      <p class="intro-line">Let's set one big goal for this year, and the small steps to get there.</p>
+      <div class="note" id="note"></div>
+    </section>
+    <section class="pg right">
+      <div class="step">
+        <p class="goal-line">A calmer, slower year</p>
+        <h2 class="question">What would make it happen?</h2>
+        <p class="helper">Up to eight.</p>
+        <input class="write" id="input" placeholder="Write one here" aria-label="Add a sub-goal">
+        <ol class="added" id="list"></ol>
+        <div class="ideas" id="ideas"></div>
+        <div class="nav"><span class="link quiet">Back</span><span class="hint" id="count"></span><span class="link">Turn the page →</span></div>
+      </div>
+      <div id="tabs"></div>
+    </section>
+  </div>
+</div>
+
+<div class="proto" role="toolbar" aria-label="Exploration">
+  <button data-v="pencil" aria-pressed="true">A · Pencilled in</button>
+  <button data-v="sticky" aria-pressed="false">B · Sticky notes</button>
+  <button data-v="check" aria-pressed="false">C · Workbook</button>
+  <button data-v="inline" aria-pressed="false">D · One sentence</button>
+  <button data-v="tabs" aria-pressed="false">E · Page tabs</button>
+  <button data-v="one" aria-pressed="false">F · One at a time</button>
+  <button data-v="ghost" aria-pressed="false">G · Ghost lines</button>
+</div>
+
+<script>
+const COLORS = ["#9CAF88", "#C8714E", "#D9A441", "#8FA3B0", "#8C6A7C", "#6F7D4E", "#B88A6A", "#D4A5A0"];
+const PAPER = ["#F3E3A6", "#D8E2C6", "#F1CFC8", "#D6E0E4", "#EBD9B8", "#E2D3E0"];
+const POOL = ["Eat well", "Unplug", "People", "Learn", "Money", "Create"];
+const NOTES = {
+  pencil: "<b>Pencilled in.</b> Suggestions are written faintly in pencil. Tap one and it's traced over in ink and added to your list. Reads like someone left you hints.",
+  sticky: "<b>Sticky notes.</b> Each idea is a small note stuck to the page. Hover lifts it; tap peels it off and adds it. The most playful and tactile.",
+  check: "<b>Workbook.</b> A printed checklist, like a guided journal. Tap to tick a box with a hand-drawn check and add it. The most familiar and orderly.",
+  inline: "<b>One sentence.</b> A single quiet line: \"Stuck? Try …\". The most minimal; ideas barely compete with your own writing.",
+  tabs: "<b>Page tabs.</b> Ideas are paper tabs tucked into the page edge, sticking out onto the desk. Pull one to add it. The most book-like, but the least obvious.",
+  one: "<b>One at a time.</b> A single idea with \"Add\" or \"Another\". The least clutter, and it feels like a gentle conversation.",
+  ghost: "<b>Ghost lines.</b> Faint printed sample answers wait in the empty rows of your list, like a workbook. Tap one and it's inked in, in your handwriting. Nothing extra at the bottom of the page.",
+};
+let v = "pencil";
+let list = ["Sleep", "Move"];
+let pool = POOL.slice();
+let shuffle = 0;
+const $ = id => document.getElementById(id);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function inkIn(el) {
+  if (reduced) return;
+  el.animate([{ opacity: 0, filter: "blur(3px)" }, { opacity: 1, filter: "blur(0)" }], { duration: 500, easing: "cubic-bezier(.2,.7,.2,1)" });
+}
+function renderList() {
+  $("list").innerHTML = "";
+  list.forEach((t, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="dot" style="--c:${COLORS[i]}"></span><span></span><span class="x">×</span>`;
+    li.children[1].textContent = t;
+    $("list").appendChild(li);
+  });
+  if (v === "ghost") pool.slice(0, Math.min(3, 8 - list.length)).forEach(t => {
+    const li = document.createElement("li");
+    li.className = "ghost"; li.tabIndex = 0; li.setAttribute("role", "button");
+    li.innerHTML = `<span class="dot"></span><span></span><span class="eg">tap to add</span>`;
+    li.children[1].textContent = t;
+    li.onclick = () => add(t);
+    li.onkeydown = e => { if (e.key === "Enter") add(t); };
+    $("list").appendChild(li);
+  });
+  $("count").textContent = `${list.length} of 8`;
+}
+async function add(t, el) {
+  if (list.length >= 8 || list.includes(t)) return;
+  // each style leaves in its own way before the item is written into the list
+  if (el && !reduced) {
+    if (v === "sticky") await el.animate([{ transform: getComputedStyle(el).transform }, { transform: "translateY(-30px) rotate(12deg)", opacity: 0 }], { duration: 320, easing: "ease-in" }).finished;
+    if (v === "tabs") await el.animate([{ transform: "translateX(10px)" }, { transform: "translateX(90px)", opacity: 0 }], { duration: 280, easing: "ease-in" }).finished;
+    if (v === "check") {
+      el.querySelector(".box").innerHTML = `<svg class="tick" viewBox="0 0 22 22"><path d="M3 12 C 6 14, 7 17, 9 19 C 12 12, 16 6, 21 2" fill="none" stroke="#3E2E25" stroke-width="2" stroke-linecap="round"/></svg>`;
+      const path = el.querySelector("path"), L = path.getTotalLength();
+      path.style.strokeDasharray = L;
+      await path.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 280, easing: "ease-out" }).finished;
+      await new Promise(r => setTimeout(r, 160));
+    }
+    if (v === "pencil") { el.style.color = "var(--ink)"; el.style.opacity = 1; await new Promise(r => setTimeout(r, 180)); }
+  }
+  list.push(t);
+  pool = pool.filter(p => p !== t);
+  renderList();
+  inkIn($("list").children[list.length - 1]);
+  renderIdeas();
+}
+function renderIdeas() {
+  const box = $("ideas"), tabs = $("tabs");
+  box.innerHTML = ""; tabs.innerHTML = "";
+  box.className = "ideas";
+  if (!pool.length || v === "ghost") return;
+  const shown = pool.slice(0, 4);
+  const btn = (t, i) => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => add(t, b); return b; };
+  if (v === "pencil") {
+    box.innerHTML = `<div class="v-pencil"><span class="lbl">maybe…</span></div>`;
+    shown.forEach((t, i) => box.firstChild.appendChild(btn(t, i)));
+  }
+  if (v === "sticky") {
+    box.innerHTML = `<div class="v-sticky"></div>`;
+    shown.forEach((t, i) => { const b = btn(t, i); b.style.setProperty("--bg", PAPER[i % PAPER.length]); b.style.transform = `rotate(${[-4, 3, -2, 5, -3, 2][i % 6]}deg)`; box.firstChild.appendChild(b); });
+  }
+  if (v === "check") {
+    box.innerHTML = `<div class="v-check"><div class="lbl">Some ideas</div><ul></ul></div>`;
+    shown.forEach((t, i) => { const li = document.createElement("li"); const b = btn(t, i); b.innerHTML = `<span class="box"></span><span>${t}</span>`; li.appendChild(b); box.querySelector("ul").appendChild(li); });
+  }
+  if (v === "inline") {
+    const d = document.createElement("div"); d.className = "v-inline"; d.append("Stuck? Try ");
+    shown.forEach((t, i) => { d.append(btn(t.toLowerCase(), i)); d.lastChild.onclick = () => add(t); d.append(i < shown.length - 2 ? ", " : i === shown.length - 2 ? " or " : "."); });
+    box.appendChild(d);
+  }
+  if (v === "tabs") {
+    box.innerHTML = `<div class="tabs-hint">pull a tab for ideas →</div>`;
+    const t = document.createElement("div"); t.className = "v-tabs";
+    shown.forEach((x, i) => { const b = btn(x, i); b.style.setProperty("--bg", PAPER[i % PAPER.length]); t.appendChild(b); });
+    tabs.appendChild(t);
+  }
+  if (v === "one") {
+    const t = pool[shuffle % pool.length];
+    box.innerHTML = `<div class="v-one"><span class="lbl">How about</span><span class="idea"></span><button id="oAdd">Add</button><button class="quiet" id="oNext">Another</button></div>`;
+    box.querySelector(".idea").textContent = t;
+    $("oAdd").onclick = () => add(t);
+    $("oNext").onclick = () => { shuffle++; renderIdeas(); inkIn(box.querySelector(".idea")); };
+  }
+}
+function setV(next) {
+  v = next;
+  list = ["Sleep", "Move"]; pool = POOL.slice(); shuffle = 0;
+  document.querySelectorAll(".proto button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
+  $("note").innerHTML = NOTES[v];
+  renderList(); renderIdeas();
+}
+document.querySelectorAll(".proto button").forEach(b => b.onclick = () => setV(b.dataset.v));
+$("input").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.value.trim()) { add(e.target.value.trim()); e.target.value = ""; } });
+setV(new URLSearchParams(location.search).get("v") || "pencil");
+</script>
+</body>
+</html>

@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Illustration concepts — Harada board prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=DM+Sans:opsz,wght@9..40,400..600&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F6EEE1;
+    --paper-2: #EFE4D2;
+    --ink: #3B2F2A;
+    --ink-soft: #7A6A5F;
+    --line: rgba(59, 47, 42, .14);
+    --sage: #9CAF88;
+    --terracotta: #C8714E;
+    --honey: #D9A441;
+    --serif: "Fraunces", Georgia, serif;
+    --sans: "DM Sans", system-ui, sans-serif;
+    --hand: "Caveat", cursive;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 60;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .23 0 0 0 0 .18 0 0 0 0 .16 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    opacity: .15; mix-blend-mode: multiply;
+  }
+
+  /* ---------- the surface: paper (concept 1) or a wooden desk (concept 2) ---------- */
+  .desk { position: relative; min-height: 100vh; display: grid; place-items: center; padding: 56px 24px 110px; overflow: hidden; }
+  body[data-c="small"] .desk { background: var(--paper); }
+  body[data-c="desk"] .desk {
+    padding-top: 96px;
+    background:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='500'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='.0035 .08' numOctaves='4' seed='5'/><feColorMatrix values='0 0 0 0 .32 0 0 0 0 .18 0 0 0 0 .09 0 0 0 1.1 -.35'/></filter><rect width='100%' height='100%' filter='url(%23w)'/></svg>"),
+      repeating-linear-gradient(90deg, transparent 0 318px, rgba(55, 28, 12, .28) 318px 320px, rgba(255, 220, 180, .08) 320px 321px),
+      linear-gradient(180deg, #B98256, #A26E46 60%, #96643F);
+  }
+  .lamp { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
+  body[data-c="small"] .lamp { background: radial-gradient(ellipse 60% 50% at 50% 10%, rgba(255, 214, 150, .45), transparent 70%); mix-blend-mode: soft-light; }
+  body[data-c="desk"] .lamp {
+    background:
+      radial-gradient(ellipse 55% 60% at 30% 8%, rgba(255, 210, 140, .55), transparent 65%),
+      radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(40, 18, 6, .35));
+    mix-blend-mode: soft-light;
+  }
+
+  .scene { position: relative; width: min(1120px, 100%); }
+
+  /* ---------- the journal ---------- */
+  .journal { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; min-height: 640px; }
+  .pg { position: relative; padding: 52px 56px 48px; }
+  body[data-c="desk"] .pg { background: var(--paper); }
+  body[data-c="desk"] .pg.left { border-radius: 6px 0 0 6px; background: linear-gradient(90deg, var(--paper) 88%, #E7D9C3); }
+  body[data-c="desk"] .pg.right { border-radius: 0 6px 6px 0; background: linear-gradient(270deg, var(--paper) 88%, #E7D9C3); }
+  body[data-c="desk"] .journal {
+    border-radius: 6px;
+    box-shadow:
+      0 1px 0 #ECE1CF, 0 2px 0 #E2D5C0, 0 3px 0 #EADFCC, 0 4px 0 #DED0B9, 0 5px 0 #E6DAC6,
+      0 30px 50px -18px rgba(40, 18, 6, .55), 0 6px 14px rgba(40, 18, 6, .25);
+  }
+  .spine { display: none; }
+  body[data-c="desk"] .spine { display: block; position: absolute; left: 50%; top: 0; bottom: 0; width: 40px; translate: -50% 0; z-index: 3; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(80, 50, 30, .16) 45%, rgba(80, 50, 30, .22) 50%, rgba(80, 50, 30, .16) 55%, transparent); }
+  .ribbon { display: none; }
+  body[data-c="desk"] .ribbon { display: block; position: absolute; left: calc(50% + 18px); bottom: -46px; width: 14px; height: 70px; z-index: 1;
+    background: linear-gradient(90deg, #B5533A, #C8714E 50%, #B5533A); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); }
+
+  .screen { display: none; }
+  body[data-s="question"] .screen.q, body[data-s="quadrant"] .screen.b { display: block; }
+
+  /* ---------- page details shared by both concepts ---------- */
+  .washi { position: absolute; height: 22px; opacity: .85; z-index: 4;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 6px, transparent 6px 12px), var(--tape, #D9A441);
+    clip-path: polygon(3% 0, 97% 0, 100% 20%, 97% 40%, 100% 60%, 97% 80%, 100% 100%, 3% 100%, 0 80%, 3% 60%, 0 40%, 3% 20%, 0 0); }
+  .deco { position: absolute; pointer-events: none; }
+  .deco svg { display: block; width: 100%; height: auto; }
+
+  /* ---------- phase 1: the question ---------- */
+  .dear { font-family: var(--hand); font-size: 52px; line-height: 1; margin: 30px 0 14px; }
+  .dear-sub { font-family: var(--serif); font-style: italic; font-size: 19px; line-height: 1.45; color: var(--ink-soft); max-width: 330px; margin: 0; }
+  .date { margin-top: 22px; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+  .trail { position: absolute; left: 56px; right: -8px; top: 58%; height: 80px; z-index: 4; pointer-events: none; }
+
+  .q-wrap { display: flex; flex-direction: column; justify-content: center; min-height: 100%; }
+  .eyebrow { font-family: var(--serif); font-style: italic; font-size: 13.5px; color: var(--ink-soft); margin-bottom: 10px; }
+  .question { font-family: var(--serif); font-size: 30px; line-height: 1.2; font-weight: 450; margin: 0 0 8px; letter-spacing: -.005em; }
+  .helper { font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--ink-soft); margin: 0 0 22px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .chip {
+    font: inherit; font-family: var(--serif); font-style: italic; font-size: 14.5px; color: var(--ink); cursor: pointer;
+    padding: 6px 13px; border-radius: 999px; border: 1px solid rgba(59,47,42,.28); background: rgba(255,255,255,.45);
+    transition: background .2s, border-color .2s, transform .1s;
+  }
+  .chip:hover { background: #fff; border-color: rgba(59,47,42,.55); }
+  .chip:active { transform: translateY(1px); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .examples { list-style: none; padding: 0; margin: 0 0 20px; }
+  .examples li { margin: 0; }
+  .examples button { all: unset; cursor: pointer; display: block; font-family: var(--serif); font-size: 18px; padding: 7px 0; color: var(--ink); }
+  .examples button::before { content: "→ "; color: var(--terracotta); }
+  .examples button:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .write {
+    width: 100%; font: inherit; font-family: var(--serif); font-size: 19px; color: var(--ink);
+    background: transparent; border: 0; border-bottom: 1.5px solid rgba(59,47,42,.4); padding: 8px 2px; outline: 0;
+  }
+  .write::placeholder { font-style: italic; color: rgba(59,47,42,.42); }
+  .write:focus { border-bottom-color: var(--ink); }
+  .row { display: flex; align-items: center; gap: 22px; margin-top: 18px; flex-wrap: wrap; }
+  .link { all: unset; cursor: pointer; font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 1px; }
+  .link.quiet { color: var(--ink-soft); border-bottom-color: rgba(59,47,42,.3); font-size: 15px; }
+  .link:focus-visible, .chip:focus-visible, .examples button:focus-visible, .mm-cell:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; border-radius: 4px; }
+
+  /* ---------- phase 2: the quadrant ---------- */
+  .board-note { font-family: var(--hand); font-size: 24px; color: var(--ink-soft); margin: 0 0 10px; }
+  .stage { position: relative; width: 100%; max-width: 460px; aspect-ratio: 1; overflow: hidden; container-type: inline-size; }
+  .board { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.2cqi; transform-origin: 0 0; }
+  .threads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
+  .threads path { fill: none; stroke: var(--ink); stroke-opacity: .5; stroke-width: 1.2; stroke-linecap: round; }
+  .block { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: .6cqi; padding: .6cqi; border-radius: 1.2cqi; transition: background-color .9s, box-shadow .9s; }
+  .block.off { outline: 1px dashed rgba(59,47,42,.24); outline-offset: -1px; }
+  .block.washed { background: color-mix(in oklab, var(--c) 16%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 35%, transparent); }
+  .block.center { box-shadow: 0 0 0 1px rgba(59,47,42,.28); background: rgba(255,255,255,.35); }
+  .cell {
+    position: relative; border-radius: .8cqi; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: .5cqi; overflow: hidden; font-size: max(6px, 1.45cqi); line-height: 1.15;
+    background: rgba(255,255,255,.6); box-shadow: 0 0 0 1px var(--line);
+  }
+  .cell.hidden { opacity: 0; }
+  .cell.empty::after { content: ""; width: 3px; height: 3px; border-radius: 50%; background: rgba(59,47,42,.22); }
+  .cell .txt { position: relative; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .cell .w { display: inline-block; white-space: nowrap; }
+  .cell .ch { display: inline-block; }
+  .cell.goal { font-family: var(--serif); font-style: italic; font-weight: 600; font-size: max(7px, 1.65cqi); background: #FFFBF4; box-shadow: 0 0 0 1.5px var(--ink); }
+  .cell.pillar, .cell.echo { font-family: var(--serif); font-weight: 600; background: color-mix(in oklab, var(--c) 42%, #FFF8EE); box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 70%, var(--ink)); }
+  .cell.empty.echo { background: transparent; box-shadow: none; }
+  .cell.empty.echo::after { display: none; }
+
+  .crumb { font-family: var(--serif); font-style: italic; font-size: 13.5px; color: var(--ink-soft); margin-bottom: 18px; }
+  .crumb b { font-weight: 500; color: var(--ink); }
+  .ideas-label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 10px; display: flex; align-items: center; gap: 6px; }
+  .ideas-label .spark { color: var(--terracotta); font-size: 14px; letter-spacing: 0; }
+  .idea {
+    font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; padding: 7px 13px 7px 11px; border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--c) 55%, transparent); background: color-mix(in oklab, var(--c) 18%, #FFFAF2);
+    transition: background .2s, transform .1s;
+  }
+  .idea::before { content: "+ "; color: var(--ink-soft); }
+  .idea:hover { background: color-mix(in oklab, var(--c) 32%, #FFFAF2); }
+  .idea:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
+  .idea.ghost { color: transparent; pointer-events: none; width: var(--w); border-color: transparent; background: rgba(59,47,42,.07); animation: breathe 1.4s ease-in-out infinite; }
+  .idea.ghost::before { content: ""; }
+  @keyframes breathe { 50% { opacity: .45; } }
+  .count { font-size: 13px; color: var(--ink-soft); margin-left: auto; }
+
+  .minimap { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; gap: 18px; align-items: center; }
+  .mm-label { font-family: var(--hand); font-size: 21px; color: var(--ink-soft); line-height: 1.05; max-width: 110px; }
+  .mm { display: grid; grid-template-columns: repeat(3, 52px); gap: 4px; }
+  .mm-cell {
+    all: unset; box-sizing: border-box; height: 34px; border-radius: 6px; cursor: pointer; text-align: center;
+    font-size: 10px; line-height: 1.1; display: flex; align-items: center; justify-content: center; padding: 2px;
+    border: 1px dashed rgba(59,47,42,.3); color: var(--ink-soft);
+  }
+  .mm-cell.seen { border-style: solid; border-color: color-mix(in oklab, var(--c) 60%, transparent); background: color-mix(in oklab, var(--c) 20%, transparent); color: var(--ink); }
+  .mm-cell.here { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); font-weight: 600; }
+  .mm-cell.heart { cursor: default; border: 1px solid rgba(59,47,42,.35); background: #FFFBF4; font-family: var(--serif); font-style: italic; font-size: 13px; }
+
+  /* ---------- desk objects (concept 2 only) ---------- */
+  .obj { position: absolute; pointer-events: none; display: none; }
+  body[data-c="desk"] .obj { display: block; }
+  .obj svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .shadow { filter: drop-shadow(0 10px 12px rgba(40, 18, 6, .35)) drop-shadow(0 2px 3px rgba(40, 18, 6, .25)); }
+  .lights { position: absolute; left: 0; right: 0; top: 0; height: 110px; z-index: 7; pointer-events: none; display: none; }
+  body[data-c="desk"] .lights { display: block; }
+  .lights svg { width: 100%; height: 100%; }
+  .bulb-glow { animation: twinkle 3.2s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: .9; } 50% { opacity: .35; } }
+  .steam path { fill: none; stroke: rgba(255, 250, 240, .75); stroke-width: 5; stroke-linecap: round; filter: blur(2.5px); animation: rise 4.5s ease-in-out infinite; opacity: 0; }
+  .steam path:nth-child(2) { animation-delay: 1.5s; }
+  .steam path:nth-child(3) { animation-delay: 3s; }
+  @keyframes rise { 0% { opacity: 0; transform: translateY(14px); } 35% { opacity: .7; } 100% { opacity: 0; transform: translateY(-22px); } }
+  @media (prefers-reduced-motion: reduce) { .bulb-glow, .steam path, .idea.ghost { animation: none; } .steam path { opacity: .4; } }
+
+  /* ---------- prototype controls ---------- */
+  .proto {
+    position: fixed; left: 50%; bottom: 18px; translate: -50% 0; z-index: 70; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center;
+    background: rgba(43, 33, 29, .92); color: #F6EEE1; padding: 8px 10px 8px 16px; border-radius: 999px; font-size: 12.5px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25); max-width: calc(100vw - 24px);
+  }
+  .proto .seg { display: inline-flex; background: rgba(255,255,255,.08); border-radius: 999px; padding: 2px; }
+  .proto button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; }
+  .proto button[aria-pressed="true"] { background: #F6EEE1; color: var(--ink); }
+  .proto button:focus-visible { outline: 2px solid var(--honey); }
+
+  @media (max-width: 860px) {
+    .desk { padding: 20px 12px 120px; place-items: start center; }
+    body[data-c="desk"] .desk { padding-top: 70px; }
+    body[data-c="small"] .desk { padding: 0 0 120px; }
+    .journal { grid-template-columns: 1fr; min-height: 0; }
+    .pg { padding: 28px 20px; }
+    body[data-c="desk"] .pg.left, body[data-c="desk"] .pg.right { background: var(--paper); border-radius: 0; }
+    body[data-c="desk"] .pg.left { border-radius: 6px 6px 0 0; }
+    body[data-c="desk"] .pg.right { border-radius: 0 0 6px 6px; }
+    body[data-c="desk"] .spine, body[data-c="desk"] .ribbon { display: none; }
+    body[data-s="question"] .pg.left { padding-bottom: 8px; }
+    .dear { font-size: 40px; margin-top: 8px; }
+    .dear-sub { font-size: 17px; }
+    .trail { display: none; }
+    .question { font-size: 25px; }
+    .stage { margin: 0 auto; }
+    .obj.hide-sm { display: none !important; }
+    .mm { grid-template-columns: repeat(3, 48px); }
+    #mug { width: 140px !important; right: -95px !important; top: -62px !important; }
+    .proto { flex-wrap: nowrap; gap: 6px; padding: 6px; bottom: 12px; }
+    .proto .lbl, .proto .long { display: none; }
+    .proto button { padding: 6px 10px; }
+  }
+</style>
+</head>
+<body data-c="small" data-s="question">
+
+<!-- shared SVG filters -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="pressed" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+  </filter>
+  <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5"/>
+  </filter>
+  <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+  <radialGradient id="tea" cx="45%" cy="42%" r="60%"><stop offset="0" stop-color="#B9743F"/><stop offset="1" stop-color="#7A4221"/></radialGradient>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4D9B4"/><stop offset="1" stop-color="#E7B78A"/></linearGradient>
+</svg>
+
+<div class="desk">
+  <div class="lights" id="lights"></div>
+
+  <div class="scene">
+    <!-- desk objects, concept 2 -->
+    <div class="obj shadow hide-sm" style="width:430px; left:-330px; top:-170px; rotate:-9deg; z-index:1">
+      <svg viewBox="0 0 420 420" aria-hidden="true">
+        <rect width="420" height="420" rx="26" fill="#6B4630"/>
+        <rect x="8" y="8" width="404" height="404" rx="20" fill="none" stroke="rgba(255,220,180,.12)" stroke-width="2"/>
+        <circle cx="200" cy="215" r="172" fill="#2C2725"/>
+        <circle cx="200" cy="215" r="162" fill="#1C1918"/>
+        <g fill="none" stroke="#2C2826" stroke-width="1.2">
+          <circle cx="200" cy="215" r="150"/><circle cx="200" cy="215" r="140"/><circle cx="200" cy="215" r="131"/><circle cx="200" cy="215" r="121"/>
+          <circle cx="200" cy="215" r="111"/><circle cx="200" cy="215" r="100"/><circle cx="200" cy="215" r="90"/><circle cx="200" cy="215" r="79"/><circle cx="200" cy="215" r="69"/>
+        </g>
+        <path d="M95 120 A150 150 0 0 1 300 112" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="16" stroke-linecap="round"/>
+        <circle cx="200" cy="215" r="52" fill="#D9A441"/>
+        <circle cx="200" cy="215" r="40" fill="none" stroke="rgba(59,47,42,.18)"/>
+        <circle cx="200" cy="215" r="5" fill="#1C1918"/>
+        <circle cx="372" cy="62" r="24" fill="#D8CFC2"/><circle cx="372" cy="62" r="10" fill="#A89E90"/>
+        <path d="M372 62 L318 230 L296 262" fill="none" stroke="#E2DACE" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="282" y="256" width="22" height="30" rx="4" fill="#CFC6B8" transform="rotate(32 293 271)"/>
+        <circle cx="372" cy="372" r="18" fill="#D8CFC2"/><circle cx="330" cy="380" r="9" fill="#C8714E"/>
+      </svg>
+    </div>
+
+    <div class="obj shadow hide-sm" style="width:150px; left:-205px; top:250px; rotate:-10deg; z-index:1">
+      <svg viewBox="0 0 160 190" aria-hidden="true">
+        <rect width="160" height="190" rx="3" fill="#FBF8F2"/>
+        <rect x="12" y="12" width="136" height="128" fill="url(#sky)"/>
+        <circle cx="104" cy="52" r="15" fill="#F6C56E"/>
+        <polygon points="12,140 12,98 50,66 84,104 112,82 148,112 148,140" fill="#8FA3B0"/>
+        <polygon points="12,140 12,118 46,100 80,124 118,106 148,126 148,140" fill="#6F7D4E"/>
+        <text x="80" y="172" text-anchor="middle" font-family="Caveat, cursive" font-size="19" fill="#5a4a40">summer, '26</text>
+      </svg>
+    </div>
+
+    <div class="obj shadow hide-sm" style="width:230px; left:-215px; bottom:70px; rotate:22deg; z-index:1">
+      <svg viewBox="-10 0 260 120" aria-hidden="true">
+        <path d="M22 48 L-6 14 M210 48 L238 14" stroke="#3B2F2A" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="62" cy="62" r="42" fill="rgba(255,255,255,.16)" stroke="#3B2F2A" stroke-width="6"/>
+        <circle cx="170" cy="62" r="42" fill="rgba(255,255,255,.16)" stroke="#3B2F2A" stroke-width="6"/>
+        <path d="M102 54 Q116 40 130 54" fill="none" stroke="#3B2F2A" stroke-width="5" stroke-linecap="round"/>
+        <path d="M40 40 A30 30 0 0 1 70 32 M148 40 A30 30 0 0 1 178 32" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <div class="obj shadow hide-sm" style="width:270px; left:-120px; bottom:-70px; rotate:-28deg; z-index:3">
+      <svg viewBox="0 0 300 30" aria-hidden="true">
+        <polygon points="34,6 34,24 4,15" fill="#E8C9A0"/>
+        <polygon points="12,12.6 12,17.4 4,15" fill="#3B2F2A"/>
+        <rect x="34" y="6" width="232" height="18" fill="#D9A441"/>
+        <rect x="34" y="6" width="232" height="6" fill="#E6B858"/>
+        <rect x="266" y="5" width="15" height="20" fill="#BDB3A4"/>
+        <rect x="281" y="5.5" width="15" height="19" rx="3" fill="#D4A5A0"/>
+      </svg>
+    </div>
+
+    <div class="obj shadow" id="mug" style="width:210px; right:-200px; top:-60px; z-index:5">
+      <svg class="steam" viewBox="0 0 120 120" style="position:absolute; width:120px; left:40px; top:-70px" aria-hidden="true">
+        <path d="M40 110 C 25 85, 55 70, 40 45 S 50 15, 42 0"/>
+        <path d="M62 110 C 48 88, 78 70, 62 48 S 72 18, 64 2"/>
+        <path d="M84 110 C 70 85, 100 70, 84 45 S 94 15, 86 0"/>
+      </svg>
+      <svg viewBox="0 0 220 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="92" fill="#EFE6D8"/>
+        <circle cx="100" cy="100" r="74" fill="#E5D9C6"/>
+        <path d="M152 86 h26 a14 14 0 0 1 0 28 h-26" fill="none" stroke="#F6F0E6" stroke-width="13" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="60" fill="#F8F2E8"/>
+        <circle cx="100" cy="100" r="60" fill="none" stroke="#E2D4BF" stroke-width="3"/>
+        <circle cx="100" cy="100" r="49" fill="url(#tea)"/>
+        <ellipse cx="84" cy="84" rx="15" ry="7" fill="rgba(255,255,255,.28)" transform="rotate(-35 84 84)"/>
+        <path d="M30 150 q10 -6 18 2" fill="none" stroke="#C8714E" stroke-width="2" opacity=".5"/>
+      </svg>
+    </div>
+
+    <div class="obj shadow hide-sm" id="plant" style="width:300px; right:-240px; bottom:-130px; z-index:1"></div>
+    <div class="obj hide-sm" id="petals" style="inset:0; z-index:1"></div>
+
+    <!-- the journal -->
+    <div class="journal">
+      <div class="spine"></div>
+      <div class="ribbon"></div>
+
+      <section class="pg left">
+        <!-- phase 1 -->
+        <div class="screen q">
+          <div class="washi" style="--tape:#9CAF88; width:96px; top:18px; left:44px; rotate:-6deg"></div>
+          <div class="dear">Dear 2027,</div>
+          <p class="dear-sub">Let's turn one big wish into small steps you can actually take.</p>
+          <div class="date">30 December 2026</div>
+          <svg class="trail" viewBox="0 0 500 80" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 40 C 60 20, 110 62, 170 40 S 260 18, 300 38 C 330 52, 352 30, 345 22 C 338 14, 322 30, 336 44 C 352 58, 420 44, 500 40" fill="none" stroke="#3B2F2A" stroke-width="1.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <div class="deco" style="width:92px; left:30px; bottom:26px">
+            <svg viewBox="0 0 100 100" aria-hidden="true" filter="url(#rough)">
+              <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(140,90,50,.17)" stroke-width="5"/>
+              <path d="M18 62 A38 38 0 0 1 30 20" fill="none" stroke="rgba(140,90,50,.12)" stroke-width="3"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- phase 2 -->
+        <div class="screen b">
+          <div class="board-note">my 2027 board</div>
+          <div class="deco" style="width:110px; left:20px; bottom:24px">
+            <svg viewBox="0 0 100 100" aria-hidden="true" filter="url(#rough)">
+              <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(140,90,50,.15)" stroke-width="5"/>
+            </svg>
+          </div>
+          <div class="stage" id="stage"><div class="board" id="board"></div></div>
+        </div>
+      </section>
+
+      <section class="pg right">
+        <div class="deco" id="sprig" style="width:64px; right:34px; top:14px; rotate:14deg; z-index:3"></div>
+        <div class="washi" style="--tape:#D4A5A0; width:74px; right:24px; top:52px; rotate:-18deg"></div>
+
+        <!-- phase 1 -->
+        <div class="screen q">
+          <div class="q-wrap">
+            <div class="eyebrow">step 1 · the heart of it</div>
+            <h1 class="question">“What do you want 2027 to be about?”</h1>
+            <p class="helper">Think big and broad. The details come later.</p>
+            <div class="chips" id="themes"></div>
+            <ul class="examples" id="examples"></ul>
+            <input class="write" id="goalInput" placeholder="or write it in your own words…" aria-label="Your goal for 2027">
+            <div class="row"><button class="link">this is it →</button></div>
+          </div>
+        </div>
+
+        <!-- phase 2 -->
+        <div class="screen b">
+          <div class="crumb" id="crumb"></div>
+          <div class="eyebrow" id="qEyebrow"></div>
+          <h2 class="question" id="qText"></h2>
+          <p class="helper">Small, concrete things. Stuff you could start this week.</p>
+          <div class="ideas-label"><span class="spark">✦</span> a few ideas <span class="count" id="count"></span></div>
+          <div class="chips" id="ideas"></div>
+          <input class="write" id="actionInput" placeholder="or write your own…" aria-label="Write your own action">
+          <div class="row">
+            <button class="link" id="next"></button>
+            <button class="link quiet" id="more">↻ more ideas</button>
+          </div>
+          <div class="minimap">
+            <div class="mm-label">jump to any square</div>
+            <div class="mm" id="mm"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div class="lamp"></div>
+</div>
+
+<div class="proto" role="toolbar" aria-label="Prototype controls">
+  <span class="lbl">Concept</span>
+  <span class="seg" id="cSeg">
+    <button data-c="small" aria-pressed="true">1 · Small<span class="long"> details</span></button>
+    <button data-c="desk" aria-pressed="false">2 · Desk<span class="long"> scene</span></button>
+  </span>
+  <span class="lbl">Screen</span>
+  <span class="seg" id="sSeg">
+    <button data-s="question" aria-pressed="true">Question</button>
+    <button data-s="quadrant" aria-pressed="false">Quadrant</button>
+  </span>
+</div>
+
+<script>
+// ---------- content ----------
+const GOAL = "A calmer, healthier 2027";
+const PILLARS = {
+  0: { title: "Sleep",    color: "#9CAF88", ideas: ["Lights out 10:30", "No phone in bed", "Same wake time", "Cool, dark room", "Wind-down tea", "Read before bed", "No coffee after 2", "Morning light", "Weekend lie-in cap", "Sunset alarm"] },
+  1: { title: "Move",     color: "#C8714E", ideas: ["8k steps a day", "Yoga Sundays", "Stairs, always", "Run 3× a week", "Desk stretches", "Bike to work", "Try a dance class", "Hike monthly", "Walking meetings", "Swim on Fridays"] },
+  2: { title: "Eat well", color: "#D9A441", ideas: ["Cook 4 nights", "Veg at every meal", "Pack lunch", "Carry a bottle", "Fruit, not chips", "Sunday meal prep", "Less takeout", "1 new recipe a week", "Eat at the table", "Farmers market"] },
+  5: { title: "Unplug",   color: "#8FA3B0", ideas: ["Phone-free mornings", "No socials weekdays", "Grayscale screen", "Under 2h screen time", "Analog alarm", "Tech-free dinners", "Delete 3 apps", "Offline Sundays", "Notifications off", "Read paper books"] },
+  8: { title: "People",   color: "#8C6A7C", ideas: ["Call mum weekly", "Monthly dinner club", "Write letters", "Say yes more", "A trip with friends", "Remember birthdays", "Host game night", "Check in on friends", "Join a club", "Walk with a friend"] },
+  7: { title: "Learn",    color: "#6F7D4E", ideas: ["Read 20 books", "Japanese, 10 min", "A course a quarter", "Get a library card", "Podcast walks", "Museum monthly", "Teach someone", "Journal lessons", "Learn to sew", "Visit a new city"] },
+  6: { title: "Money",    color: "#B88A6A", ideas: ["Budget Sundays", "Auto-save 15%", "No-spend weeks", "Cancel unused subs", "Emergency fund", "Track spending", "Learn investing", "Gift with care", "Cook > order", "Sell what I don't use"] },
+  3: { title: "Create",   color: "#D4A5A0", ideas: ["Sketch daily", "Shoot film", "Finish 1 project", "Pottery class", "Sunday pages", "Share my work", "Make a zine", "Balcony garden", "Bake bread", "Learn watercolour"] },
+};
+const RING = [0, 1, 2, 5, 8, 7, 6, 3];
+const SLOTS = [0, 1, 2, 5, 8, 7, 6, 3]; // order actions fill within a quadrant
+const THEMES = {
+  "health & energy": ["A strong, healthy year", "Feel good in my body", "More energy, less burnout"],
+  "career & craft": ["Get really good at what I do", "Work I'm proud of", "A braver career year"],
+  "love & connection": ["Closer to the people I love", "A year of real friendships", "Show up for my family"],
+  "money & security": ["Feel calm about money", "Build a safety net", "Spend on what matters"],
+  "creativity": ["Make things every week", "Finish what I start", "A more creative life"],
+  "calm & balance": ["A calmer, slower year", "Feel at home in my own life", "Make room for rest"],
+  "growth & learning": ["Keep learning, always", "Become more confident", "Try new things"],
+  "adventure": ["See more of the world", "Say yes to adventure", "A year of firsts"],
+};
+
+// ---------- small illustrations ----------
+function flowerSVG(color) {
+  const edge = `color-mix(in oklab, ${color} 65%, #3B2F2A)`;
+  const petals = Array.from({ length: 13 }, (_, i) => `<ellipse cx="20" cy="12.5" rx="1.9" ry="7" transform="rotate(${(360 / 13) * i} 20 20)" fill="#FFF7E8" fill-opacity=".9" style="stroke:${edge}" stroke-width=".45"/>`).join("");
+  return `<svg viewBox="0 0 40 62" filter="url(#pressed)" aria-hidden="true">
+    <path d="M20 24 C 21.5 36, 17.5 46, 21 60" stroke="#6F7D4E" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <path d="M19.6 42 C 25 37.5, 29 38.5, 31 34 C 26 33.5, 21.5 36, 19.6 42Z" fill="#6F7D4E" opacity=".75"/>
+    <path d="M20.3 50 C 15 46, 11 47, 9.5 43 C 14 42.5, 18.5 45, 20.3 50Z" fill="#6F7D4E" opacity=".7"/>
+    ${petals}<circle cx="20" cy="20" r="3" fill="${color}"/></svg>`;
+}
+document.getElementById("sprig").innerHTML = flowerSVG("#D9A441");
+
+function plantSVG() {
+  const greens = ["#7E9461", "#6A8050", "#93A774", "#5F7447"];
+  let leaves = "";
+  for (let i = 0; i < 11; i++) {
+    const a = i * 33 + (i % 3) * 7, len = 52 + (i % 4) * 9;
+    leaves += `<g transform="rotate(${a} 150 150)"><ellipse cx="150" cy="${150 - len}" rx="${22 + (i % 2) * 5}" ry="${len * .62}" fill="${greens[i % 4]}"/><path d="M150 ${150 - 14} L150 ${150 - len * 1.5}" stroke="rgba(255,255,255,.25)" stroke-width="1.4"/></g>`;
+  }
+  return `<svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="82" fill="#C8714E"/><circle cx="150" cy="150" r="70" fill="#5A3B2A"/>${leaves}</svg>`;
+}
+document.getElementById("plant").innerHTML = plantSVG();
+
+document.getElementById("petals").innerHTML = [
+  [-60, 560, "#D4A5A0", 20], [1150, 80, "#D9A441", -30], [1180, 360, "#FFF7E8", 50], [-120, 20, "#D4A5A0", 70], [1120, 610, "#D4A5A0", -10],
+].map(([x, y, c, r]) => `<svg viewBox="0 0 20 12" style="position:absolute; width:18px; left:${x}px; top:${y}px; rotate:${r}deg"><ellipse cx="10" cy="6" rx="9" ry="4.5" fill="${c}" opacity=".9"/></svg>`).join("");
+
+function lightsSVG() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 1440 110");
+  svg.setAttribute("preserveAspectRatio", "xMidYMin slice");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M-40 10 Q 140 92 330 22 T 720 22 T 1110 22 T 1500 22");
+  path.setAttribute("fill", "none"); path.setAttribute("stroke", "#3A2A20"); path.setAttribute("stroke-width", "1.6");
+  svg.appendChild(path);
+  document.getElementById("lights").appendChild(svg);
+  const L = path.getTotalLength();
+  for (let i = 1; i < 26; i++) {
+    const p = path.getPointAtLength((L / 26) * i);
+    const g = document.createElementNS(ns, "g");
+    g.innerHTML = `<circle class="bulb-glow" cx="${p.x}" cy="${p.y + 9}" r="13" fill="#FFD27A" filter="url(#glow)" style="animation-delay:${(i * 0.37) % 3.2}s"/>
+      <rect x="${p.x - 2}" y="${p.y}" width="4" height="4" rx="1" fill="#3A2A20"/>
+      <ellipse cx="${p.x}" cy="${p.y + 9}" rx="4" ry="5.5" fill="#FFE9B0"/>`;
+    svg.appendChild(g);
+  }
+}
+lightsSVG();
+
+// ---------- phase 1: themes + examples ----------
+const themesEl = document.getElementById("themes"), examplesEl = document.getElementById("examples"), goalInput = document.getElementById("goalInput");
+let theme = "calm & balance";
+function renderThemes() {
+  themesEl.innerHTML = "";
+  Object.keys(THEMES).forEach(t => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = t; b.setAttribute("aria-pressed", t === theme);
+    b.onclick = () => { theme = t; renderThemes(); };
+    themesEl.appendChild(b);
+  });
+  examplesEl.innerHTML = THEMES[theme].map(e => `<li><button>${e}</button></li>`).join("");
+  examplesEl.querySelectorAll("button").forEach(b => b.onclick = () => { goalInput.value = b.textContent; goalInput.focus(); });
+}
+renderThemes();
+
+// ---------- phase 2: board ----------
+const stage = document.getElementById("stage"), board = document.getElementById("board");
+const cells = {}, blocks = {};
+const cell = (b, c) => cells[`${b}-${c}`];
+let svg;
+function write(el, text, animate = true) {
+  const txt = el.querySelector(".txt");
+  txt.innerHTML = "";
+  const chars = [];
+  text.split(" ").forEach((word, i, arr) => {
+    const w = document.createElement("span"); w.className = "w";
+    for (const ch of word) { const s = document.createElement("span"); s.className = "ch"; s.textContent = ch; w.appendChild(s); chars.push(s); }
+    txt.appendChild(w);
+    if (i < arr.length - 1) txt.appendChild(document.createTextNode(" "));
+  });
+  el.classList.remove("empty", "hidden");
+  el.dataset.text = text;
+  if (!animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const stagger = Math.min(26, 420 / chars.length);
+  chars.forEach((s, i) => s.animate([
+    { opacity: 0, filter: "blur(4px)", transform: "translateY(1.5px) scale(1.12)" },
+    { opacity: .7, filter: "blur(1.2px)", offset: .45 },
+    { opacity: 1, filter: "blur(0)", transform: "none" },
+  ], { duration: 560, delay: i * stagger, easing: "cubic-bezier(.2,.7,.2,1)", fill: "both" }));
+}
+function build() {
+  for (let b = 0; b < 9; b++) {
+    const block = document.createElement("div");
+    block.className = "block" + (b === 4 ? " center" : " off");
+    if (b !== 4) block.style.setProperty("--c", PILLARS[b].color);
+    blocks[b] = block;
+    for (let c = 0; c < 9; c++) {
+      const el = document.createElement("div");
+      el.className = "cell";
+      if (b === 4 && c === 4) el.classList.add("goal");
+      else if (b === 4) { el.classList.add("pillar"); el.style.setProperty("--c", PILLARS[c].color); }
+      else if (c === 4) el.classList.add("echo", "empty");
+      else el.classList.add("action", "empty", "hidden");
+      el.innerHTML = '<span class="txt"></span>';
+      cells[`${b}-${c}`] = el;
+      block.appendChild(el);
+    }
+    board.appendChild(block);
+  }
+  svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "threads");
+  board.appendChild(svg);
+  write(cell(4, 4), GOAL, false);
+  RING.forEach(p => write(cell(4, p), PILLARS[p].title, false));
+}
+function open(p, animate) {
+  blocks[p].classList.remove("off");
+  blocks[p].classList.add("washed");
+  if (cell(p, 4).classList.contains("empty")) write(cell(p, 4), PILLARS[p].title, animate);
+  SLOTS.forEach(c => cell(p, c).classList.remove("hidden"));
+}
+
+// camera: about 1.75x, clamped so the view never shows past the board's edge
+const ZOOM = 1.75;
+let cam = { s: ZOOM, x: .5, y: .5 };
+const clamp = (v, s) => Math.min(Math.max(v, .5 / s), 1 - .5 / s);
+function camTransform({ s, x, y }) {
+  const W = stage.clientWidth;
+  return `translate(${W / 2 - s * clamp(x, s) * W}px, ${W / 2 - s * clamp(y, s) * W}px) scale(${s})`;
+}
+function moveCam(next, ms) {
+  const a = board.animate([{ transform: camTransform(cam) }, { transform: camTransform(next) }], { duration: ms, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" });
+  cam = next;
+  return a.finished.then(() => { board.style.transform = camTransform(next); a.cancel(); });
+}
+const blockCentre = b => ({ x: ((b % 3) + .5) / 3, y: (Math.floor(b / 3) + .5) / 3 });
+
+function localRect(el) {
+  const br = board.getBoundingClientRect(), r = el.getBoundingClientRect(), s = cam.s;
+  return { x: (r.left - br.left) / s, y: (r.top - br.top) / s, w: r.width / s, h: r.height / s };
+}
+function edgePoint(r, tx, ty, gap = 4) {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = tx - cx, dy = ty - cy;
+  const t = Math.min(dx ? (r.w / 2) / Math.abs(dx) : Infinity, dy ? (r.h / 2) / Math.abs(dy) : Infinity);
+  const len = Math.hypot(dx, dy) || 1;
+  return [cx + dx * t + (dx / len) * gap, cy + dy * t + (dy / len) * gap];
+}
+function drawThread(from, to, ms) {
+  svg.innerHTML = "";
+  const a = localRect(from), b = localRect(to);
+  const [x1, y1] = edgePoint(a, b.x + b.w / 2, b.y + b.h / 2);
+  const [x2, y2] = edgePoint(b, a.x + a.w / 2, a.y + a.h / 2);
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len, o = len * .14;
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", `M${x1} ${y1} C ${x1 + dx * .3 + nx * o} ${y1 + dy * .3 + ny * o}, ${x1 + dx * .7 - nx * o} ${y1 + dy * .7 - ny * o}, ${x2} ${y2}`);
+  svg.appendChild(path);
+  const L = path.getTotalLength();
+  path.style.strokeDasharray = L;
+  path.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: ms, easing: "cubic-bezier(.55,0,.35,1)", fill: "both" });
+  setTimeout(() => path.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: "forwards" }), ms + 1200);
+}
+
+// ---------- phase 2: right page ----------
+let here = 0;
+const seen = new Set([0]);
+const shown = {}; // ideas currently on screen per quadrant
+const filled = p => SLOTS.filter(c => !cell(p, c).classList.contains("empty")).length;
+const ideasEl = document.getElementById("ideas");
+
+function freshIdeas(p) {
+  const used = new Set(SLOTS.map(c => cell(p, c).dataset.text).filter(Boolean));
+  const pool = PILLARS[p].ideas.filter(i => !used.has(i));
+  const start = (shown[p]?.offset ?? -5) + 5;
+  const pick = Array.from({ length: Math.min(5, pool.length) }, (_, k) => pool[(start + k) % pool.length]);
+  shown[p] = { offset: start, list: [...new Set(pick)] };
+}
+function renderIdeas() {
+  ideasEl.innerHTML = "";
+  ideasEl.style.setProperty("--c", PILLARS[here].color);
+  shown[here].list.forEach(text => {
+    const b = document.createElement("button");
+    b.className = "idea"; b.textContent = text;
+    b.onclick = () => addAction(text, b);
+    ideasEl.appendChild(b);
+  });
+}
+// mocked AI: same shape as the future /api/suggest, with a calm pause instead of a spinner
+function mockSuggest(p) {
+  ideasEl.innerHTML = [72, 96, 84, 110, 64].map(w => `<span class="idea ghost" style="--w:${w}px">.</span>`).join("");
+  return new Promise(res => setTimeout(() => { freshIdeas(p); res(); }, 900));
+}
+function addAction(text, chip) {
+  const c = SLOTS.find(c => cell(here, c).classList.contains("empty"));
+  if (c === undefined) return;
+  write(cell(here, c), text);
+  if (chip) { shown[here].list = shown[here].list.filter(t => t !== text); chip.remove(); }
+  renderMeta();
+}
+function nextClockwise() { return RING[(RING.indexOf(here) + 1) % 8]; }
+function renderMeta() {
+  const P = PILLARS[here], n = RING.indexOf(here) + 1;
+  document.getElementById("crumb").innerHTML = `${GOAL.toLowerCase()} → <b>${P.title.toLowerCase()}</b>`;
+  document.getElementById("qEyebrow").textContent = `square ${n} of 8`;
+  document.getElementById("qText").innerHTML = `“What could you actually do for <em>${P.title.toLowerCase()}</em>?”`;
+  document.getElementById("count").textContent = `${filled(here)} of 8`;
+  document.getElementById("next").textContent = `next: ${PILLARS[nextClockwise()].title.toLowerCase()} →`;
+  const mm = document.getElementById("mm");
+  mm.innerHTML = "";
+  for (let p = 0; p < 9; p++) {
+    const b = document.createElement("button");
+    b.className = "mm-cell";
+    if (p === 4) { b.classList.add("heart"); b.textContent = "2027"; b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); }
+    else {
+      b.style.setProperty("--c", PILLARS[p].color);
+      b.textContent = PILLARS[p].title.toLowerCase();
+      if (seen.has(p)) b.classList.add("seen");
+      if (p === here) { b.classList.add("here"); b.setAttribute("aria-current", "true"); }
+      b.setAttribute("aria-label", `${PILLARS[p].title}, ${filled(p)} of 8`);
+      b.onclick = () => go(p);
+    }
+    mm.appendChild(b);
+  }
+}
+async function go(p) {
+  if (p === here) return;
+  here = p; seen.add(p);
+  blocks[p].classList.remove("off"); blocks[p].classList.add("washed");
+  drawThread(cell(4, p), cell(p, 4), 1100);
+  const c = blockCentre(p);
+  renderMeta();
+  const loading = shown[p] ? Promise.resolve() : mockSuggest(p);
+  await moveCam({ s: ZOOM, x: c.x, y: c.y }, 1200);
+  open(p, true);
+  await loading;
+  renderIdeas();
+}
+
+document.getElementById("next").onclick = () => go(nextClockwise());
+document.getElementById("more").onclick = async () => { await mockSuggest(here); renderIdeas(); };
+document.getElementById("actionInput").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.value.trim()) { addAction(e.target.value.trim()); e.target.value = ""; }
+});
+
+build();
+open(0, false);
+write(cell(0, 0), "Lights out 10:30", false);
+write(cell(0, 1), "No phone in bed", false);
+freshIdeas(0);
+renderIdeas();
+renderMeta();
+function placeCam() { const c = blockCentre(here); cam = { s: ZOOM, x: c.x, y: c.y }; board.style.transform = camTransform(cam); }
+addEventListener("resize", placeCam);
+
+// ---------- prototype controls ----------
+function setC(c) { document.body.dataset.c = c; document.querySelectorAll("#cSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === c)); }
+function setS(s) {
+  document.body.dataset.s = s;
+  document.querySelectorAll("#sSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === s));
+  requestAnimationFrame(placeCam);
+}
+document.querySelectorAll("#cSeg button").forEach(b => b.onclick = () => setC(b.dataset.c));
+document.querySelectorAll("#sSeg button").forEach(b => b.onclick = () => setS(b.dataset.s));
+const q = new URLSearchParams(location.search);
+if (q.get("c")) setC(q.get("c"));
+if (q.get("s")) setS(q.get("s"));
+</script>
+</body>
+</html>

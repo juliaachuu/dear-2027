@@ -1,0 +1,5 @@
+{
+  "buildCommand": "mkdir -p site && cp prototypes/flow.html site/index.html",
+  "outputDirectory": "site",
+  "cleanUrls": true
+}
