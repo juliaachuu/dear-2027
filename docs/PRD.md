@@ -1,6 +1,6 @@
 # PRD — Harada goal board (working name TBD)
 
-Status: draft v0.15 · Live: https://dear-2027-weld.vercel.app · Owner: Julia Chu · Updated 2026-12-30 · Target: mid-January 2027
+Status: draft v0.16 · Live: https://dear-2027-journal.vercel.app · Owner: Julia Chu · Updated 2026-12-30 · Target: mid-January 2027
 
 > **[Decided]** = Julia has agreed. **[Proposed]** = Claude's suggestion, open for discussion. Open questions are collected in §16.
 
@@ -90,7 +90,7 @@ Landing ─► 1. The heart ─► 2. Sub-goals ─► 3. The spread ─► 4. A
   - *(Replaces the earlier "letter that writes itself" idea.)*
 - **Type rule [Decided]:** the user's own words (goal, sub-goals, actions) are in the handwriting; the journal's questions, buttons and suggestions are in Garamond, so it's always clear which words are yours.
 - **Lists [Decided]:** everything you add stacks vertically, one item under the next.
-- **Suggestions [Decided]: the arrow list** ("→ A calmer, slower year") under a small "Ideas" label, in two columns, on every page (goal, sub-goals, actions). Same pattern everywhere; up to six at a time; tapping one adds it. The pill chips were dropped as generic. (Other explorations kept for reference in `prototypes/ideas-explorations.html`.)
+- **Suggestions [Decided]: the arrow list** ("→ A calmer, slower year") under a small "Ideas" label, in two columns, on every page (goal, sub-goals, actions). Same pattern everywhere; **up to four at a time** (user test: six pulled attention away from the prompt); tapping one adds it. The pill chips were dropped as generic. (Other explorations kept for reference in `prototypes/ideas-explorations.html`.)
 - **Navigation rule [Decided]:** Back and Next always sit at the very bottom of the page, Back on the left and Next on the right, with the count between them. That's where people expect them.
 - **Going back across the page turn [Decided]:** Back on the first square turns the page back to the letter (the left page lifts and folds over to the right). Anything already written on the board is kept and restored when the page turns forward again.
 - **The page turn:** when the sub-goals are done ("turn the page →"), the right page turns over like a real page.
@@ -109,9 +109,9 @@ Landing ─► 1. The heart ─► 2. Sub-goals ─► 3. The spread ─► 4. A
 #### "How this works" [Decided]
 - A paper-tag button in the **top-right corner** on every screen, labelled "How this works".
 - It opens a popup (a paper card over the dimmed desk) that introduces the method to newcomers:
-  1. **The method, in one paragraph:** from Japanese coach Takashi Harada. One big goal in the middle, eight areas around it, eight small actions each: 64 steps toward one goal.
-  2. **Shohei Ohtani's chart:** at 16, in high school, his goal was to be the top draft pick of eight pro teams. Two miniature grids show his goal with its eight areas (body, control, sharpness, speed 160 km/h, pitch variety, mental strength, character, luck) and, linked by an ink arrow, what he wrote under luck (greet people, pick up trash, clean my room, treat gear with care, respect umpires, think positive, read books, be worth rooting for).
-  3. **Here, in three steps:** write one big goal; name up to eight areas; turn the page and fill each square.
+  1. **The method:** from Japanese coach Takashi Harada, it turns one big goal into small things you can do every day. A small "1 big goal → 8 areas → 64 small actions" row shows how it trickles down.
+  2. **Shohei Ohtani's chart:** at 16, in high school, his goal was to be the top draft pick of eight pro teams. Two miniature grids show his goal with its eight areas (body, control, sharpness, speed 160 km/h, pitch variety, mental strength, character, luck) and, linked by an ink arrow, what he wrote for his **body** (body care, take supplements, front squat 90 kg, back squat 130 kg, flexibility, stamina, range of motion, rice: 7 bowls at dinner and 3 at breakfast). Body replaced luck after the user test: it's more concrete and reads as daily actions.
+  3. **In this journal:** "We'll walk you through it, one step at a time": write your one big goal; name three to eight areas; turn the page and write small actions for each. Then: your whole year fits on one page, to save as a poster or wallpaper, and the journal is saved in this browser only.
 - Closes with ×, "Got it →", Esc, or a click outside. Built on the native `<dialog>`, so focus is trapped and returned.
 - **Sources** (for the case study, not shown in the UI): [Harvard Gazette, Feb 2026](https://news.harvard.edu/gazette/story/2026/02/crush-your-goals-the-ohtani-way), [Lean Blog](https://www.leanblog.org/2018/05/shohei-otani-takashi-harada-and-norman-bodek/), [MyLifeNote](https://blog.mylifenote.ai/harada-method-template/). Sources differ on two details: Harvard translates the eighth area as "karma" rather than "luck", and some credit the chart to his coach Hiroshi Sasaki, who built on Harada's method. The popup sticks to the facts all sources share.
 - **Open:** should it also open automatically on someone's first visit?
@@ -250,7 +250,7 @@ Up to 73 entries is a lot.
 ## 9. Visual direction
 
 **The moodboard leads [Decided].** Untangle shapes the flow, not the look.
-- **Concept [Decided]: the desk scene.** An open journal on a warm wooden desk, seen from above, with analog objects around it (record player, tea with rising steam, plant, glasses, polaroid, pencil, fairy lights, ribbon bookmark). The journal *is* the interface. Compared in `prototypes/illustration-concepts.html`.
+- **Concept [Decided]: the desk scene.** An open journal on a warm wooden desk, seen from above, with analog objects around it (record player, tea with rising steam, plant, glasses, polaroid, pencil, fairy lights). The journal *is* the interface. Compared in `prototypes/illustration-concepts.html`.
 - **Atmosphere:** cozy, lo-fi, warm afternoon light. The page is a journal on a desk: cream paper with grain, a soft desk-lamp glow, and analog objects (pressed flowers, stamps, washi tape, a cup of tea).
 - **Richness:** fuller than Untangle. Texture, light and small illustrated details fill the space around the questions and quadrants, so no view feels plain (see the zoom note in §6.2, step 3).
 - **The line:** a hand-drawn ink line ties the steps and quadrants together. It's the one idea borrowed from Untangle visually.
@@ -337,12 +337,23 @@ Rules: every interactive object reacts on hover; keyboard-reachable with labels;
 
 Also: the prototype controls (Restart, Skip to board, Page turn per square) only appear with `?proto` in the address, so visitors never see them.
 
+### User test round 1 (2026-12-30) [Built]
+| Feedback | Change |
+|---|---|
+| On arrival, people didn't know what to do or what the site was for | A small hand-drawn sketch on the letter page shows what you'll make: "one big goal", "eight areas", "64 small steps". Other options considered, not built: open "How this works" on the first visit; a closed-journal cover with a title and "Open" |
+| Too many ideas; people read them instead of thinking | Four at a time on every page (was six) |
+| No sign that Enter adds an entry | A small "enter ↵" keycap at the end of each field. It appears once there's text, and tapping it does what Enter does (useful on phones) |
+| "How this works" could explain more | Rewritten: the 1 → 8 → 64 row, Ohtani's body area instead of luck, and "In this journal, we'll walk you through it" steps |
+| Fewer than eight sub-goals made the square board look unfinished | **The board is now a round mind map**: the goal in a circle in the middle, one branch per sub-goal spaced evenly around it, and a twig for each action. It looks whole with three branches or eight. The active branch shows its empty spots as faint dots and the others step back; the whole-board view and the saved poster/wallpaper show only what's written. Fewer branches get bigger words |
+| Scattered daisies and leaves around the desk looked flat and AI-made | Removed. The taped pressed daisy on the page stays |
+| Page numbers and the bookmark ribbon did nothing | Removed |
+
 Next on the list: font loading polish, an accessibility pass, a performance check on older laptops, a privacy line ("Your board stays on this device"), edge cases, privacy-friendly analytics, credits, a custom domain, print styles, and AI suggestions.
 
 ### Mobile layout [Decided]
 - One page at a time, in a clear order: a compact header ("Dear 2027," and the short intro, divided from the rest), then the question, the field, your list, and ideas (up to four, tap-friendly rows).
 - **Back and Next sit in a bar pinned to the bottom of the screen**, so they're always in thumb reach (still the "nav at the bottom" rule).
-- On the board, the active square fills the full width (large, readable cells); you move between squares with Back and Next.
+- On the board, the camera frames the active branch of the mind map at full width; you move between branches with Back and Next.
 - "How this works" scrolls with the page instead of floating over content; desk decorations that would overlap the page are hidden.
 
 ## 17. Milestones [Proposed]

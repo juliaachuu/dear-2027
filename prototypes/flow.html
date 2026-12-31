@@ -109,11 +109,6 @@
   .leaf .face > .pg::after { display: none; }
   .spine { position: absolute; left: 50%; top: 0; bottom: 0; width: 40px; translate: -50% 0; z-index: 25; pointer-events: none;
     background: linear-gradient(90deg, transparent, rgba(80, 50, 30, .18) 44%, rgba(74, 52, 39, .45) 50%, rgba(80, 50, 30, .18) 56%, transparent); }
-  .ribbon { position: absolute; left: calc(50% + 18px); bottom: -46px; width: 14px; height: 70px; z-index: 1;
-    background: #B5533A; box-shadow: inset 0 0 0 1.5px rgba(74,52,39,.5); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); }
-  .folio { position: absolute; bottom: 20px; font-size: var(--t-sm); color: var(--ink-soft); }
-  .pg.left .folio { left: 56px; }
-  .pg.right .folio { right: 56px; }
 
   /* which content each page shows */
   .view { display: none; }
@@ -158,8 +153,6 @@
   .nav .hint { margin: 0 auto; }
   .hand-inline { font-family: var(--hand); font-size: 1.25em; line-height: 1; color: var(--ink); }
   .added.actions li { font-size: 26px; }
-  .block.can-jump { cursor: pointer; }
-  .block.can-jump:hover { outline: 1.5px solid rgba(62,46,37,.45); outline-offset: 2px; }
   [hidden] { display: none !important; }
 
   /* ---------- question pages (shared) ---------- */
@@ -186,6 +179,15 @@
   .write::placeholder { color: rgba(59,47,42,.42); }
   .write.hand { font-family: var(--hand); font-size: 36px; line-height: 1.15; padding: 2px 2px 6px; }
   .write:focus { border-bottom-color: var(--ink); }
+  /* a quiet keycap that appears once there's something to add */
+  .field { position: relative; }
+  .field .write { padding-right: 76px; }
+  .enter { all: unset; position: absolute; right: 2px; bottom: 11px; cursor: pointer; font-size: var(--t-sm); line-height: 1; color: var(--ink-soft);
+    padding: 3px 7px 4px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(62,46,37,.25), 0 1.5px 0 rgba(62,46,37,.25); transition: opacity .2s, translate .2s; }
+  .enter:hover { color: var(--ink); }
+  .write:placeholder-shown + .enter { opacity: 0; translate: 0 3px; pointer-events: none; }
+  .sketch { display: block; width: 100%; max-width: 360px; margin: 30px 0 0 -6px; }
+  .sketch text { font-family: var(--hand); font-size: 27px; fill: var(--ink-soft); }
   .row { display: flex; align-items: center; gap: 22px; margin-top: 18px; flex-wrap: wrap; }
   .link { all: unset; cursor: pointer; font-size: var(--t-sm); color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 1px; }
   .link.quiet { color: var(--ink-soft); border-bottom-color: rgba(59,47,42,.3); }
@@ -199,30 +201,29 @@
   .added .x:hover { color: var(--terracotta); }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); translate: 0 -1px; }
 
-  /* ---------- spread 2, left: the board ---------- */
-  .stage { position: relative; width: 100%; max-width: 460px; aspect-ratio: 1; overflow: hidden; container-type: inline-size; }
-  .board { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.2cqi; transform-origin: 0 0; }
-  .threads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
-  .threads path { fill: none; stroke: var(--ink); stroke-opacity: .5; stroke-width: 1.2; stroke-linecap: round; }
-  .block { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: .6cqi; padding: .6cqi; border-radius: 1.2cqi; transition: background-color .9s, box-shadow .9s, outline-color .6s; }
-  .block.off { outline: 1px dashed rgba(59,47,42,.24); outline-offset: -1px; }
-  .block.washed { background: color-mix(in oklab, var(--c) 16%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 35%, transparent); }
-  .block.center.lit { box-shadow: 0 0 0 1px rgba(59,47,42,.28); background: rgba(255,255,255,.35); outline-color: transparent; }
-  .cell {
-    position: relative; border-radius: .8cqi; display: flex; align-items: center; justify-content: center; text-align: center;
-    padding: .5cqi; overflow: hidden; font-size: max(6px, 1.45cqi); line-height: 1.15;
-    background: rgba(255,255,255,.6); box-shadow: 0 0 0 1px var(--line);
-  }
-  .cell.hidden { opacity: 0; }
-  .cell.empty::after { content: ""; width: 3px; height: 3px; border-radius: 50%; background: rgba(59,47,42,.22); }
-  .cell .txt { position: relative; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .cell .w { display: inline-block; white-space: nowrap; }
-  .cell .ch { display: inline-block; }
-  .cell.goal { font-size: max(7px, 1.65cqi); background: #FFFBF4; box-shadow: 0 0 0 1.5px var(--ink); }
-  .cell.pillar, .cell.echo { background: color-mix(in oklab, var(--c) 42%, #FFF8EE); box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 70%, var(--ink)); }
-  .cell.empty.pillar { background: rgba(255,255,255,.4); box-shadow: 0 0 0 1px var(--line); }
-  .cell.empty.echo { background: transparent; box-shadow: none; }
-  .cell.empty.echo::after { display: none; }
+  /* ---------- spread 2, left: the board, a mind map ---------- */
+  /* board units: 1cqi is 1% of the stage, the same unit the layout uses */
+  .stage { position: relative; width: calc(100% + 48px); margin: 22px -24px 0; aspect-ratio: 1; overflow: hidden; container-type: inline-size; }
+  .board { position: absolute; inset: 0; transform-origin: 0 0; }
+  .lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .lines path { fill: none; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .9s cubic-bezier(.55,0,.35,1), opacity .5s; }
+  .lines path.drawn { stroke-dashoffset: 0; stroke-linecap: round; }
+  .lines .limb { stroke: color-mix(in oklab, var(--c) 65%, var(--ink)); stroke-width: .6; }
+  .lines .twig-line { stroke: color-mix(in oklab, var(--c) 80%, var(--ink)); stroke-opacity: .7; stroke-width: .28; }
+  .node { position: absolute; translate: -50% -50%; text-align: center; color: var(--ink); transition: opacity .5s; }
+  .node .w { display: inline-block; white-space: nowrap; }
+  .node .ch { display: inline-block; }
+  .node.hidden { opacity: 0; }
+  .root { width: 26cqi; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; padding: 2.6cqi; font-family: var(--hand); font-size: 4.4cqi; line-height: 1; background: #FFFBF4; box-shadow: 0 0 0 1.5px var(--ink); }
+  .branch { width: max-content; max-width: 17cqi; padding: .7cqi 1.4cqi .5cqi; border-radius: 2cqi; font-family: var(--hand); font-size: 3.5cqi; line-height: 1; cursor: pointer;
+    background: color-mix(in oklab, var(--c) 42%, #FFF8EE); box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 70%, var(--ink)); }
+  .branch:hover, .branch:focus-visible { outline: 1.5px solid rgba(62,46,37,.5); outline-offset: 1.5px; }
+  .twig { width: max-content; max-width: var(--bw); padding: .2cqi .5cqi; border-radius: .8cqi; font-size: var(--f); line-height: 1.12; background: rgba(250, 243, 231, .92); cursor: pointer; }
+  .twig .txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .twig.empty { opacity: 0; pointer-events: none; }
+  /* while you work on a branch, its empty spots show as faint dots and the other branches step back */
+  .board.working .twig.empty.here { opacity: 1; width: 1.2cqi; height: 1.2cqi; padding: 0; border-radius: 50%; background: color-mix(in oklab, var(--c) 40%, transparent); }
+  .board.working .dim { opacity: .4; }
 
   /* ---------- spread 2, right: the quadrant ---------- */
   .ideas-label { font-size: var(--t-sm); color: var(--ink-soft); margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; }
@@ -277,8 +278,12 @@
     background: rgba(255,255,255,.6); box-shadow: 0 0 0 1px var(--line);
   }
   .mini .heart { background: #FFFBF4; box-shadow: 0 0 0 1.5px var(--ink); }
-  .mini .luck { background: color-mix(in oklab, #9CAF88 42%, #FFF8EE); box-shadow: 0 0 0 1px color-mix(in oklab, #9CAF88 70%, var(--ink)); }
-  .mini.luckbox { background: color-mix(in oklab, #9CAF88 16%, transparent); }
+  .mini .area { background: color-mix(in oklab, #9CAF88 42%, #FFF8EE); box-shadow: 0 0 0 1px color-mix(in oklab, #9CAF88 70%, var(--ink)); }
+  .mini.areabox { background: color-mix(in oklab, #9CAF88 16%, transparent); }
+  .funnel { display: flex; align-items: flex-start; gap: 10px; margin: 18px 0 14px; }
+  .funnel div { flex: 1; text-align: center; font-size: var(--t-sm); line-height: 1.3; color: var(--ink-soft); }
+  .funnel b { display: block; font-family: var(--hand); font-weight: 400; font-size: 48px; line-height: 1; color: var(--ink); }
+  .funnel span { font-size: var(--t-md); color: var(--terracotta); padding-top: 12px; }
   .ohtani .arrow { width: 54px; flex: none; }
   .how-dialog .row { margin-top: 26px; }
   .how-dialog.welcome { width: min(440px, calc(100vw - 32px)); }
@@ -297,7 +302,7 @@
   .proto button[aria-pressed="true"] { background: #F6EEE1; color: var(--ink); }
   .proto button:focus-visible { outline: 2px solid var(--honey); }
 
-  @media (prefers-reduced-motion: reduce) { #flameShape, #candleGlowC { transition: none; } .bokeh, .steam path, .idea.ghost, .ghost-line, #flameShape, #plant.rustle .leaf { animation: none; } .steam path { opacity: .4; } }
+  @media (prefers-reduced-motion: reduce) { #flameShape, #candleGlowC, .lines path { transition: none; } .bokeh, .steam path, .idea.ghost, .ghost-line, #flameShape, #plant.rustle .leaf { animation: none; } .steam path { opacity: .4; } }
 
   /* mobile: one page, clear order top to bottom, Back and Next pinned where thumbs reach */
   @media (max-width: 860px) {
@@ -308,7 +313,7 @@
     .pg.left, .pg.right { background: var(--paper); }
     .pg.left { border-radius: 6px 6px 0 0; }
     .pg.right { border-radius: 0 0 6px 6px; }
-    .folio, .spine, .ribbon, .hide-sm, .art.top { display: none !important; }
+    .spine, .hide-sm, .art.top { display: none !important; }
     .pg::after { border-radius: 0; }
     /* header: Dear 2027 and a short intro, set apart from the question below */
     .view.letter { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
@@ -324,14 +329,14 @@
     .ideas-bottom { margin-top: 26px; padding-top: 14px; }
     .examples { grid-template-columns: 1fr; }
     .examples button { padding: 8px 0; }
-    .examples li:nth-child(n+5) { display: none; }
     .nav {
       position: sticky; bottom: 0; z-index: 6; margin: 20px -22px 0; padding: 14px 22px calc(14px + env(safe-area-inset-bottom));
       background: var(--paper); border-top: 1px solid var(--line); border-radius: 0 0 6px 6px;
     }
     /* the board: the active square fills the width */
     .view.boardpage { padding-bottom: 22px; border-bottom: 1px solid var(--line); }
-    .stage { margin: 0 auto; max-width: none; }
+    .stage { width: 100%; margin: 0; }
+    .sketch { max-width: 300px; margin-top: 16px; }
     .how { position: absolute; top: 18px; right: 14px; padding: 6px 13px; }
     .how-dialog { padding: 36px 22px 28px; }
     .ohtani { flex-direction: column; gap: 6px; }
@@ -545,11 +550,6 @@
           <rect x="203" y="25" width="32" height="40" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.4" stroke-dasharray="3 3"/>
           <circle cx="130" cy="92" r="16" fill="#B5533A" stroke-width="1.6"/>
         </g></g>
-        <g filter="url(#drawn)">
-          <g transform="translate(-300 820) rotate(20)"><circle r="9" fill="#FBF6EC"/><circle r="3.5" fill="#E0B14A"/></g>
-          <g transform="translate(2260 380)"><circle r="8" fill="#E3A4A0"/><circle r="3" fill="#B5533A"/></g>
-          <g transform="translate(2120 940)"><circle r="9" fill="#FBF6EC"/><circle r="3.5" fill="#E0B14A"/></g>
-        </g>
       </g>
 
       <!-- fairy lights draped across the top of the desk -->
@@ -558,7 +558,6 @@
 
     <!-- small things that overlap the journal's edge -->
     <svg class="art top" viewBox="0 0 1800 1100" aria-hidden="true">
-      <g id="flowersTop" filter="url(#drawn)" stroke="#4A3427" stroke-linejoin="round"></g>
       <g class="steam" id="steam" transform="translate(1555 40)">
         <path d="M30 170 C 15 140, 50 120, 32 92 S 44 52, 34 30"/>
         <path d="M58 170 C 44 142, 78 122, 60 96 S 72 58, 62 36"/>
@@ -569,7 +568,6 @@
     <!-- the journal -->
     <div class="journal" id="journal">
       <div class="spine"></div>
-      <div class="ribbon"></div>
 
       <section class="pg left" id="left" data-show="letter">
         <!-- spread 1, left page: the question (and, once written, the goal) -->
@@ -577,6 +575,18 @@
           <div class="washi" style="--tape:#9CAF88; width:96px; top:18px; left:44px; rotate:-6deg"></div>
           <div class="dear">Dear 2027,</div>
           <p class="intro-line">Let's set one big goal for the year and figure out the small steps to get there.</p>
+          <!-- what you'll make, sketched in the margin: one goal, eight areas, 64 small steps -->
+          <svg class="sketch" viewBox="0 0 360 170" role="img" aria-label="One big goal in the middle, eight areas around it, and 64 small steps branching out">
+            <g filter="url(#rough)" fill="none" stroke="#5A4434" stroke-width="1.5" stroke-linecap="round" id="sketchMap"></g>
+            <g fill="none" stroke="#9A8470" stroke-width="1.3" stroke-linecap="round">
+              <path d="M196 40 C 150 30, 112 50, 96 74"/>
+              <path d="M196 90 C 176 92, 158 90, 136 89"/>
+              <path d="M196 140 C 174 146, 150 144, 134 139"/>
+            </g>
+            <text x="204" y="45">one big goal</text>
+            <text x="204" y="95">eight areas</text>
+            <text x="204" y="145">64 small steps</text>
+          </svg>
           <!-- coffee ring, bottom left -->
           <div class="deco hide-sm" style="width:96px; left:40px; bottom:52px">
             <svg viewBox="0 0 100 100" aria-hidden="true" filter="url(#rough)">
@@ -598,7 +608,6 @@
             </svg>
           </div>
         </div>
-        <div class="folio" id="folioL">1</div>
       </section>
 
       <section class="pg right" id="right" data-show="intro">
@@ -608,7 +617,7 @@
           <div class="step" id="stepGoal">
             <h1 class="question">What's your biggest goal?</h1>
             <p class="helper">Think big. Details come later.</p>
-            <input class="write hand" id="goalInput" autocomplete="off" placeholder="Write it here" aria-label="Your biggest goal" maxlength="40">
+            <div class="field"><input class="write hand" id="goalInput" autocomplete="off" placeholder="Write it here" aria-label="Your biggest goal" maxlength="40"><button class="enter" tabindex="-1" aria-label="Next">enter ↵</button></div>
             <div class="ideas-bottom">
               <div class="ideas-label">Ideas</div>
               <ul class="examples" id="examples"></ul>
@@ -620,7 +629,7 @@
             <p class="goal-line" id="lGoal"></p>
             <h2 class="question">What would make it happen?</h2>
             <p class="helper">Up to eight.</p>
-            <input class="write hand" id="subInput" autocomplete="off" placeholder="Write one here" aria-label="Add a sub-goal" maxlength="22">
+            <div class="field"><input class="write hand" id="subInput" autocomplete="off" placeholder="Write one here" aria-label="Add a sub-goal" maxlength="22"><button class="enter" tabindex="-1" aria-label="Add">enter ↵</button></div>
             <ol class="added" id="added"></ol>
             <div class="ideas-bottom">
               <div class="ideas-label">Ideas</div>
@@ -638,7 +647,7 @@
         <div class="view quad">
           <div class="step" id="quadBody">
             <h2 class="question" id="qText"></h2>
-            <input class="write hand" id="actionInput" autocomplete="off" placeholder="Write one here" aria-label="Add an action" maxlength="40">
+            <div class="field"><input class="write hand" id="actionInput" autocomplete="off" placeholder="Write one here" aria-label="Add an action" maxlength="40"><button class="enter" tabindex="-1" aria-label="Add">enter ↵</button></div>
             <ol class="added actions" id="actionList"></ol>
             <div class="ideas-bottom">
               <div class="ideas-label">Ideas <button class="link quiet" id="more">More ideas</button></div>
@@ -668,7 +677,6 @@
             </div>
           </div>
         </div>
-        <div class="folio" id="folioR">2</div>
       </section>
     </div>
   </div>
@@ -681,15 +689,21 @@
 <dialog class="how-dialog" id="how" aria-labelledby="howTitle">
   <button class="close" id="howX" aria-label="Close">×</button>
   <h2 id="howTitle">How this works</h2>
-  <p>This journal uses the Harada method, from Japanese coach Takashi Harada. One big goal sits in the middle. Eight areas surround it, and each area gets eight small actions. That's 64 steps toward one goal.</p>
+  <p>This journal uses the Harada method, from Japanese coach Takashi Harada. It turns one big goal into small things you can do every day.</p>
+  <div class="funnel" aria-hidden="true">
+    <div><b>1</b>big goal</div><span>→</span>
+    <div><b>8</b>areas that would make it happen</div><span>→</span>
+    <div><b>64</b>small actions, eight for each area</div>
+  </div>
+  <p>A goal that feels too big to start becomes a list of small steps you can take today.</p>
 
   <h3>Shohei Ohtani's chart</h3>
-  <p>At 16, the future baseball star made one in high school. His goal: be the top draft pick of eight pro teams.</p>
+  <p>At 16, the future baseball star made one in high school. His goal was to be the top draft pick of eight pro teams. One of his eight areas was his body, and these are the actions he wrote for it.</p>
   <div class="ohtani">
     <figure>
       <div class="mini" aria-label="Ohtani's goal and eight areas">
-        <span>Body</span><span>Control</span><span>Sharp&shy;ness</span>
-        <span class="luck">Luck</span><span class="heart">Top pick of 8 teams</span><span>Speed 160 km/h</span>
+        <span class="area">Body</span><span>Control</span><span>Sharp&shy;ness</span>
+        <span>Luck</span><span class="heart">Top pick of 8 teams</span><span>Speed 160 km/h</span>
         <span>Charac&shy;ter</span><span>Mental strength</span><span>Pitch variety</span>
       </div>
       <figcaption>His goal and eight areas</figcaption>
@@ -698,21 +712,23 @@
       <path d="M4 18 C 16 6, 30 26, 44 14 C 48 11, 51 12, 54 14"/><path d="M47 8 L55 14 L46 19"/>
     </svg>
     <figure>
-      <div class="mini luckbox" aria-label="Small actions Ohtani wrote under luck">
-        <span>Greet people</span><span>Pick up trash</span><span>Clean my room</span>
-        <span>Read books</span><span class="luck">Luck</span><span>Treat gear with care</span>
-        <span>Be worth rooting for</span><span>Think positive</span><span>Respect umpires</span>
+      <div class="mini areabox" aria-label="Small actions Ohtani wrote for his body">
+        <span>Body care</span><span>Take supple&shy;ments</span><span>Front squat 90 kg</span>
+        <span>Flexi&shy;bility</span><span class="area">Body</span><span>Back squat 130 kg</span>
+        <span>Stamina</span><span>Range of motion</span><span>Rice: 7 bowls at dinner, 3 at break&shy;fast</span>
       </div>
-      <figcaption>What he wrote under luck</figcaption>
+      <figcaption>What he wrote for his body</figcaption>
     </figure>
   </div>
 
-  <h3>Here</h3>
+  <h3>In this journal</h3>
+  <p>We'll walk you through it, one step at a time.</p>
   <ol>
-    <li>Write one big goal.</li>
-    <li>Name up to eight areas.</li>
-    <li>Turn the page and fill each square with small steps.</li>
+    <li>Write your one big goal for 2027.</li>
+    <li>Name three to eight areas that would make it happen.</li>
+    <li>Turn the page and write small actions for each area.</li>
   </ol>
+  <p>At the end, your whole year fits on one page, ready to save as a poster or phone wallpaper. Your journal is saved in this browser only.</p>
   <div class="row"><button class="link" id="howGo">Got it →</button></div>
 </dialog>
 
@@ -738,8 +754,6 @@
 <script>
 // ---------- content ----------
 const COLORS = ["#9CAF88", "#C8714E", "#D9A441", "#8FA3B0", "#8C6A7C", "#6F7D4E", "#B88A6A", "#D4A5A0"];
-const RING = [0, 1, 2, 5, 8, 7, 6, 3]; // sub-goal i lives at centre-block position RING[i], and owns outer block RING[i]
-const SLOTS = [0, 1, 2, 5, 8, 7, 6, 3];
 const THEMES = {
   "health & energy":   { goals: ["A strong, healthy year", "Feel good in my body", "More energy, less burnout"], subs: ["Sleep", "Move", "Eat well", "Strength", "Stress less", "Rest days", "Check-ups", "Outdoors"] },
   "career & craft":    { goals: ["Get really good at what I do", "Work I'm proud of", "A braver career year"], subs: ["Skills", "Portfolio", "Network", "Mentors", "Side project", "Speak up", "Focus time", "Rest"] },
@@ -765,7 +779,8 @@ const generic = t => [`10 minutes of ${t} a day`, `Book time for ${t}`, `Ask a f
 const ideasFor = t => POOLS[t.toLowerCase()] || generic(t.toLowerCase());
 
 // ---------- state ----------
-const state = { theme: "calm & balance", goal: "", subs: [], here: null, flipPerSquare: false, busy: false };
+// actions are kept by sub-goal name, so they survive going back to the letter and reordering
+const state = { theme: "calm & balance", goal: "", subs: [], actions: {}, here: null, flipPerSquare: false, busy: false };
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const narrow = () => matchMedia("(max-width: 860px)").matches;
 // 1440×900 is the design size. Wider or taller windows scale the whole desk up (to 1.5×), smaller ones down (to 0.7×).
@@ -805,7 +820,7 @@ function softIn(el) {
 }
 
 // ---------- spread 1: the goal ----------
-// Example goals; each one suggests a matching set of example sub-goals.
+// Example goals; each one suggests a matching set of example sub-goals. Four show at a time, so the prompt stays the focus.
 const EXAMPLE_GOALS = {
   "A calmer, slower year": "calm & balance",
   "Feel good in my body": "health & energy",
@@ -815,7 +830,7 @@ const EXAMPLE_GOALS = {
   "A year of firsts": "adventure",
 };
 function renderExamples() {
-  $("examples").innerHTML = Object.keys(EXAMPLE_GOALS).map(e => `<li><button>${e}</button></li>`).join("");
+  $("examples").innerHTML = Object.keys(EXAMPLE_GOALS).slice(0, 4).map(e => `<li><button>${e}</button></li>`).join("");
   $("examples").querySelectorAll("button").forEach(b => b.onclick = () => { $("goalInput").value = b.textContent; $("goalInput").focus(); });
 }
 function showStep(step) {
@@ -856,13 +871,19 @@ function commitGoal() {
 }
 $("goalNext").onclick = commitGoal;
 $("goalInput").addEventListener("keydown", e => { if (e.key === "Enter") commitGoal(); });
+// the enter keycap does what the Enter key does
+document.querySelectorAll(".enter").forEach(b => b.onclick = () => {
+  const input = b.previousElementSibling;
+  input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+  input.focus();
+});
 $("editGoal").onclick = () => { showStep("goal"); $("goalInput").value = state.goal; softIn($("stepGoal")); $("goalInput").focus(); };
 
 // ---------- spread 1: step 2, sub-goals ----------
 function renderSubs() {
   const have = new Set(state.subs.map(s => s.toLowerCase()));
   $("subChips").innerHTML = "";
-  THEMES[state.theme].subs.filter(t => !have.has(t.toLowerCase())).slice(0, 6).forEach(t => {
+  THEMES[state.theme].subs.filter(t => !have.has(t.toLowerCase())).slice(0, 4).forEach(t => {
     const li = document.createElement("li"), b = document.createElement("button");
     b.textContent = t;
     b.onclick = () => addSub(t);
@@ -873,7 +894,7 @@ function renderSubs() {
     `<li><span class="dot" style="--c:${COLORS[i]}"></span>${t}<button class="x" data-i="${i}" aria-label="Remove ${t}">×</button></li>`).join("");
   $("added").querySelectorAll(".x").forEach(x => x.onclick = () => removeSub(+x.dataset.i));
   const n = state.subs.length, full = n >= 8;
-  $("subInput").hidden = full;
+  $("subInput").parentElement.hidden = full;
   $("subChips").hidden = full;
   $("turn").setAttribute("aria-disabled", n < 3);
   $("subsHint").textContent = n < 3 ? `${3 - n} more to go` : `${n} of 8`;
@@ -942,68 +963,111 @@ async function turnPage(prepare, { back = false } = {}) {
   leaf.remove(); cover.remove(); under.remove();
 }
 
-// ---------- spread 2: the board ----------
+// ---------- spread 2: the board, a mind map ----------
+// The goal sits in the middle, each sub-goal is a branch, and each action is a twig on its branch.
+// state.actions holds the words; the map only shows them. Positions are in board units, 0–100 across the stage.
 const stage = $("stage"), board = $("board");
-let cells = {}, blocks = {}, svg;
-const cell = (b, c) => cells[`${b}-${c}`];
-const posOf = i => RING[i];
-const idxOf = p => RING.indexOf(p);
-const hasSub = p => p !== 4 && idxOf(p) < state.subs.length;
-
-function buildBoard() {
-  board.innerHTML = ""; cells = {}; blocks = {};
-  for (let b = 0; b < 9; b++) {
-    const block = document.createElement("div");
-    block.className = "block off" + (b === 4 ? " center" : "");
-    if (b !== 4) block.style.setProperty("--c", COLORS[idxOf(b)]);
-    block.dataset.b = b;
-    if (hasSub(b)) {
-      block.classList.add("can-jump");
-      block.title = state.subs[idxOf(b)];
-      block.addEventListener("click", () => jumpTo(b));
-    }
-    blocks[b] = block;
-    for (let c = 0; c < 9; c++) {
-      const el = document.createElement("div");
-      el.className = "cell";
-      if (b === 4 && c === 4) el.classList.add("goal", "hidden");
-      else if (b === 4) { el.classList.add("pillar", "hidden", "empty"); el.style.setProperty("--c", COLORS[idxOf(c)]); }
-      else if (c === 4) el.classList.add("echo", "empty");
-      else el.classList.add("action", "empty", "hidden");
-      el.innerHTML = '<span class="txt"></span>';
-      cells[`${b}-${c}`] = el;
-      block.appendChild(el);
-    }
-    board.appendChild(block);
+const CENTRE = { x: 50, y: 50 };
+const SLOT_ORDER = [3, 4, 2, 5, 1, 6, 0, 7]; // action k sits in slot SLOT_ORDER[k], so any count stays balanced on its branch
+const acts = i => state.actions[state.subs[i]] ||= [];
+const layouts = {};
+// Fewer branches leave room for bigger words. Labels are nudged apart until none overlap.
+function layout(n) {
+  if (layouts[n]) return layouts[n];
+  const f = n <= 4 ? 2.5 : n <= 6 ? 2.1 : 1.8, bw = f * 6, bh = f * 2.5, gap = .5;
+  const at = (deg, r) => ({ x: 50 + r * Math.cos(deg * Math.PI / 180), y: 50 + r * Math.sin(deg * Math.PI / 180) });
+  const sector = 360 / n, spread = Math.min(sector * .9, 110);
+  const branches = [], twigs = [];
+  for (let i = 0; i < n; i++) {
+    const a = -90 + i * sector;
+    branches.push(at(a, 24));
+    for (let s = 0; s < 8; s++) { const home = at(a + (s - 3.5) / 7 * spread, s % 2 ? 44 : 35); twigs.push({ i, s, home, ...home }); }
   }
-  svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("class", "threads");
-  board.appendChild(svg);
+  const fixed = [{ ...CENTRE, w: 28, h: 28 }, ...branches.map(b => ({ ...b, w: 18, h: 9 }))];
+  const separate = (t, o, w, h, share) => {
+    const dx = t.x - o.x, dy = t.y - o.y, ox = (bw + w) / 2 + gap - Math.abs(dx), oy = (bh + h) / 2 + gap - Math.abs(dy);
+    if (ox <= 0 || oy <= 0) return;
+    if (ox < oy) { const m = Math.sign(dx || 1) * ox * share; t.x += m; if (share < 1) o.x -= m; }
+    else { const m = Math.sign(dy || 1) * oy * share; t.y += m; if (share < 1) o.y -= m; }
+  };
+  for (let k = 0; k < 240; k++) twigs.forEach((t, a) => {
+    for (let b = a + 1; b < twigs.length; b++) separate(t, twigs[b], bw, bh, .5);
+    fixed.forEach(o => separate(t, o, o.w, o.h, 1));
+    t.x += (t.home.x - t.x) * .04; t.y += (t.home.y - t.y) * .04;
+    t.x = Math.min(100 - bw / 2 - .5, Math.max(bw / 2 + .5, t.x));
+    t.y = Math.min(100 - bh / 2 - .5, Math.max(bh / 2 + .5, t.y));
+  });
+  const slots = branches.map((_, i) => twigs.filter(t => t.i === i).map(({ x, y }) => ({ x, y })));
+  return layouts[n] = { f, bw, bh, branches, slots };
 }
-function writeCell(el, text, animate = true) {
+// a gentle curve between two points; the canvas export draws the same one
+const bendPoint = (a, b, bend) => { const dx = b.x - a.x, dy = b.y - a.y; return { x: a.x + dx / 2 - dy * bend, y: a.y + dy / 2 + dx * bend }; };
+const limbBend = i => i % 2 ? .12 : -.12, TWIG_BEND = .08;
+
+let map = null;
+function buildBoard() {
+  const n = state.subs.length, L = layout(n);
+  board.innerHTML = '<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>';
+  board.style.setProperty("--f", L.f + "cqi"); board.style.setProperty("--bw", L.bw + "cqi");
+  const svgEl = board.firstChild;
+  const node = (cls, p, i) => {
+    const el = document.createElement("div");
+    el.className = "node " + cls; el.style.left = p.x + "%"; el.style.top = p.y + "%";
+    if (i !== undefined) { el.style.setProperty("--c", COLORS[i]); el.addEventListener("click", () => jumpTo(i)); }
+    el.innerHTML = '<span class="txt"></span>';
+    board.appendChild(el);
+    return el;
+  };
+  const line = (cls, a, b, bend, i) => {
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path"), c = bendPoint(a, b, bend);
+    p.setAttribute("class", cls); p.setAttribute("pathLength", "1"); p.setAttribute("d", `M${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`);
+    p.style.setProperty("--c", COLORS[i]);
+    svgEl.appendChild(p);
+    return p;
+  };
+  map = { root: node("root hidden", CENTRE), limbs: [], branches: [], twigs: [], twigLines: [] };
+  L.branches.forEach((b, i) => {
+    map.limbs.push(line("limb", CENTRE, b, limbBend(i), i));
+    map.twigLines.push(L.slots[i].map(s => line("twig-line", b, s, TWIG_BEND, i)));
+    map.twigs.push(L.slots[i].map(s => node("twig empty", s, i)));
+  });
+  L.branches.forEach((b, i) => {
+    const el = node("branch hidden", b, i);
+    el.tabIndex = 0; el.setAttribute("role", "button");
+    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); jumpTo(i); } });
+    map.branches.push(el);
+  });
+}
+function writeNode(el, text, animate = true) {
   ink(el.querySelector(".txt"), text, { animate });
   el.classList.remove("empty", "hidden");
   el.dataset.text = text;
 }
-function showCentre(animate) {
-  blocks[4].classList.remove("off"); blocks[4].classList.add("lit");
-  writeCell(cell(4, 4), state.goal, animate);
-  RING.forEach(p => {
-    const el = cell(4, p);
-    el.classList.remove("hidden");
-    if (hasSub(p)) writeCell(el, state.subs[idxOf(p)], false);
+// shows branch i's actions; `fresh` is the index of one just added, which inks in
+function renderBranch(i, fresh = -1) {
+  const list = acts(i);
+  SLOT_ORDER.forEach((s, k) => {
+    const el = map.twigs[i][s], text = list[k];
+    if (text && (el.dataset.text !== text || k === fresh)) writeNode(el, text, k === fresh);
+    if (!text) { el.querySelector(".txt").innerHTML = ""; el.classList.add("empty"); delete el.dataset.text; }
+    map.twigLines[i][s].classList.toggle("drawn", !!text);
   });
 }
-function openBlock(p, animate) {
-  blocks[p].classList.remove("off"); blocks[p].classList.add("washed");
-  if (cell(p, 4).classList.contains("empty")) writeCell(cell(p, 4), state.subs[idxOf(p)], animate);
-  SLOTS.forEach(c => cell(p, c).classList.remove("hidden"));
+function showMap() {
+  writeNode(map.root, state.goal, false);
+  state.subs.forEach((t, i) => { map.limbs[i].classList.add("drawn"); writeNode(map.branches[i], t, false); renderBranch(i); });
+}
+// the branch you're on stands out; null shows the whole map evenly
+function setActive(i) {
+  board.classList.toggle("working", i !== null);
+  map.branches.forEach((el, j) => {
+    [el, map.limbs[j], ...map.twigs[j], ...map.twigLines[j]].forEach(n => n.classList.toggle("dim", i !== null && j !== i));
+    map.twigs[j].forEach(n => n.classList.toggle("here", j === i));
+  });
 }
 
-// camera: ~1.75x, clamped so it never shows past the board's edge
-// desktop shows the active square with its neighbours; mobile fills the width with the active square alone
-const zoomLevel = () => narrow() ? 3.14 : 1.75;
-let cam = { s: zoomLevel(), x: .5, y: .5 };
+// camera: frames the active branch, clamped so it never shows past the board's edge
+let cam = { s: 1, x: .5, y: .5 };
 const clampv = (v, s) => Math.min(Math.max(v, .5 / s), 1 - .5 / s);
 function camTransform({ s, x, y }) { const W = stage.clientWidth; return `translate(${W / 2 - s * clampv(x, s) * W}px, ${W / 2 - s * clampv(y, s) * W}px) scale(${s})`; }
 function setCam(next) { cam = next; board.style.transform = camTransform(next); }
@@ -1013,45 +1077,25 @@ function moveCam(next, ms) {
   cam = next;
   return a.finished.then(() => { board.style.transform = camTransform(next); a.cancel(); });
 }
-const blockCentre = b => ({ x: ((b % 3) + .5) / 3, y: (Math.floor(b / 3) + .5) / 3 });
-
-function localRect(el) { const br = board.getBoundingClientRect(), r = el.getBoundingClientRect(), s = cam.s * sceneZoom(); return { x: (r.left - br.left) / s, y: (r.top - br.top) / s, w: r.width / s, h: r.height / s }; }
-function edgePoint(r, tx, ty, gap = 4) {
-  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = tx - cx, dy = ty - cy;
-  const t = Math.min(dx ? (r.w / 2) / Math.abs(dx) : Infinity, dy ? (r.h / 2) / Math.abs(dy) : Infinity);
-  const len = Math.hypot(dx, dy) || 1;
-  return [cx + dx * t + (dx / len) * gap, cy + dy * t + (dy / len) * gap];
-}
-function drawThread(from, to, ms) {
-  svg.innerHTML = "";
-  if (reduced) return;
-  const a = localRect(from), b = localRect(to);
-  const [x1, y1] = edgePoint(a, b.x + b.w / 2, b.y + b.h / 2);
-  const [x2, y2] = edgePoint(b, a.x + a.w / 2, a.y + a.h / 2);
-  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len, o = len * .14;
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", `M${x1} ${y1} C ${x1 + dx * .3 + nx * o} ${y1 + dy * .3 + ny * o}, ${x1 + dx * .7 - nx * o} ${y1 + dy * .7 - ny * o}, ${x2} ${y2}`);
-  svg.appendChild(path);
-  const L = path.getTotalLength();
-  path.style.strokeDasharray = L;
-  path.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: ms, easing: "cubic-bezier(.55,0,.35,1)", fill: "both" });
-  setTimeout(() => path.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: "forwards" }), ms + 1400);
+function branchView(i) {
+  const L = layout(state.subs.length), pts = [L.branches[i], ...L.slots[i]];
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+  const x0 = Math.min(...xs) - L.bw / 2, x1 = Math.max(...xs) + L.bw / 2, y0 = Math.min(...ys) - 4, y1 = Math.max(...ys) + 4;
+  const s = Math.min(narrow() ? 2.4 : 2, Math.max(1, 90 / Math.max(x1 - x0, y1 - y0)));
+  return { s, x: (x0 + x1) / 200, y: (y0 + y1) / 200 };
 }
 
-// ---------- spread 2: the quadrant page ----------
-const seen = new Set();
+// ---------- spread 2: the page for one branch ----------
 const shown = {};
-const filled = p => SLOTS.filter(c => !cell(p, c).classList.contains("empty")).length;
-function freshIdeas(p) {
-  const used = new Set(SLOTS.map(c => cell(p, c).dataset.text).filter(Boolean));
-  const pool = ideasFor(state.subs[idxOf(p)]).filter(i => !used.has(i));
-  const start = (shown[p]?.offset ?? -6) + 6;
-  shown[p] = { offset: start, list: [...new Set(Array.from({ length: Math.min(6, pool.length) }, (_, k) => pool[(start + k) % pool.length]))] };
+function freshIdeas(i) {
+  const name = state.subs[i], used = new Set(acts(i));
+  const pool = ideasFor(name).filter(t => !used.has(t));
+  const start = (shown[name]?.offset ?? -4) + 4;
+  shown[name] = { offset: start, list: [...new Set(Array.from({ length: Math.min(4, pool.length) }, (_, k) => pool[(start + k) % pool.length]))] };
 }
 function renderIdeas() {
-  const p = state.here;
   $("ideas").innerHTML = "";
-  shown[p].list.forEach(text => {
+  shown[state.subs[state.here]].list.forEach(text => {
     const li = document.createElement("li"), b = document.createElement("button");
     b.textContent = text;
     b.onclick = () => addAction(text, li);
@@ -1059,87 +1103,70 @@ function renderIdeas() {
     $("ideas").appendChild(li);
   });
 }
-function mockSuggest(p) {
+function mockSuggest(i) {
   // calm loading: faint pencil lines where the ideas will appear
-  $("ideas").innerHTML = [150, 120, 170, 110, 140, 130].map(w => `<li><span class="ghost-line" style="--w:${w}px"></span></li>`).join("");
-  return new Promise(res => setTimeout(() => { freshIdeas(p); res(); }, reduced ? 0 : 900));
+  $("ideas").innerHTML = [150, 120, 170, 110].map(w => `<li><span class="ghost-line" style="--w:${w}px"></span></li>`).join("");
+  return new Promise(res => setTimeout(() => { freshIdeas(i); res(); }, reduced ? 0 : 900));
 }
 function addAction(text, chip) {
-  const p = state.here;
-  const c = SLOTS.find(c => cell(p, c).classList.contains("empty"));
-  if (c === undefined) return;
-  writeCell(cell(p, c), text);
-  if (chip) { shown[p].list = shown[p].list.filter(t => t !== text); chip.remove(); }
-  if (filled(p) === 1) growLeaf();
+  const i = state.here, list = acts(i);
+  if (list.length >= 8 || list.includes(text)) return;
+  list.push(text);
+  renderBranch(i, list.length - 1);
+  // an idea that's been used, picked or typed, leaves the list
+  const s = shown[state.subs[i]];
+  if (s?.list.includes(text)) { s.list = s.list.filter(t => t !== text); chip ? chip.remove() : renderIdeas(); }
+  if (list.length === 1) growLeaf();
   renderMeta();
   const last = $("actionList").lastElementChild;
   if (last) softIn(last);
 }
-function removeAction(p, c) {
-  const el = cell(p, c);
-  el.querySelector(".txt").innerHTML = "";
-  el.classList.add("empty");
-  delete el.dataset.text;
-  renderMeta();
-}
-const order = () => RING.slice(0, state.subs.length);
-const nextOf = p => { const o = order(), i = o.indexOf(p); return i < o.length - 1 ? o[i + 1] : null; };
-const prevOf = p => { const o = order(), i = o.indexOf(p); return i > 0 ? o[i - 1] : null; };
+function removeAction(i, k) { acts(i).splice(k, 1); renderBranch(i); renderMeta(); }
+const nextOf = i => i < state.subs.length - 1 ? i + 1 : null;
+const prevOf = i => i > 0 ? i - 1 : null;
 function renderMeta() {
-  const p = state.here, title = state.subs[idxOf(p)];
+  const i = state.here;
   // the sub-goal is the user's own words, so it's handwritten inside the printed question
   const q = $("qText");
   q.textContent = "What actionable things can you do for ";
-  const name = document.createElement("span"); name.className = "hand-inline"; name.textContent = title;
+  const name = document.createElement("span"); name.className = "hand-inline"; name.textContent = state.subs[i];
   q.append(name, "?");
   const list = $("actionList");
   list.innerHTML = "";
-  SLOTS.forEach(c => {
-    const t = cell(p, c).dataset.text;
-    if (!t) return;
+  acts(i).forEach((t, k) => {
     const li = document.createElement("li");
-    li.innerHTML = `<span class="dot" style="--c:${COLORS[idxOf(p)]}"></span><span></span><button class="x" aria-label="Remove">×</button>`;
+    li.innerHTML = `<span class="dot" style="--c:${COLORS[i]}"></span><span></span><button class="x" aria-label="Remove">×</button>`;
     li.children[1].textContent = t;
-    li.querySelector(".x").onclick = () => removeAction(p, c);
+    li.querySelector(".x").onclick = () => removeAction(i, k);
     list.appendChild(li);
   });
-  const n = filled(p);
+  const n = acts(i).length;
   $("count").textContent = `${n} of 8`;
-  $("actionInput").hidden = n >= 8;
-  $("next").textContent = nextOf(p) === null ? "See whole board →" : "Next →";
+  $("actionInput").parentElement.hidden = n >= 8;
+  $("ideas").parentElement.style.visibility = n >= 8 ? "hidden" : "";
+  $("next").textContent = nextOf(i) === null ? "See whole board →" : "Next →";
 }
 
-// default: stay on this spread and follow the line
-async function go(p) {
-  if (state.busy || p === state.here) return;
-  if (state.flipPerSquare) return flipTo(p);
+// default: stay on this spread and follow the branch round the map
+async function go(i) {
+  if (state.busy || i === state.here) return;
+  if (state.flipPerSquare) return flipTo(i);
   state.busy = true;
-  const from = state.here;
-  state.here = p; seen.add(p);
-  blocks[p].classList.remove("off"); blocks[p].classList.add("washed");
-  drawThread(cell(4, p), cell(p, 4), 1100);
+  const first = state.here === null;
+  state.here = i;
+  setActive(i);
   renderMeta(); softIn($("quadBody"));
-  const loading = shown[p] ? Promise.resolve() : mockSuggest(p);
-  const c = blockCentre(p);
-  await moveCam({ s: zoomLevel(), x: c.x, y: c.y }, from === null ? 1300 : 1200);
-  openBlock(p, true);
+  const loading = shown[state.subs[i]] ? Promise.resolve() : mockSuggest(i);
+  await moveCam(branchView(i), first ? 1300 : 1200);
   await loading;
   renderIdeas();
   state.busy = false;
 }
-// option B: every square gets its own spread
-async function flipTo(p, back = false) {
+// option B: every branch gets its own spread
+async function flipTo(i, back = false) {
   state.busy = true;
-  if (!shown[p]) freshIdeas(p);
-  await turnPage(() => {
-    state.here = p; seen.add(p);
-    openBlock(p, false);
-    const c = blockCentre(p);
-    setCam({ s: zoomLevel(), x: c.x, y: c.y });
-    renderMeta(); renderIdeas();
-    $("folioL").textContent = 3 + idxOf(p) * 2; $("folioR").textContent = 4 + idxOf(p) * 2;
-  }, { back });
-  drawThread(cell(4, p), cell(p, 4), 900);
+  if (!shown[state.subs[i]]) freshIdeas(i);
+  await turnPage(() => { state.here = i; setActive(i); setCam(branchView(i)); renderMeta(); renderIdeas(); }, { back });
   state.busy = false;
 }
 
@@ -1149,86 +1176,70 @@ async function turnToBoard() {
   await turnPage(() => {
     $("left").dataset.show = "board";
     $("right").dataset.show = "quad";
-    $("folioL").textContent = "3"; $("folioR").textContent = "4";
-    setCam({ s: zoomLevel(), x: .5, y: .5 });
-    // the right page waits quietly until the centre has been written
-    state.here = posOf(0);
+    setCam({ s: 1.25, x: .5, y: .5 });
+    // the right page waits quietly until the map has grown
+    state.here = 0;
     renderMeta();
     $("ideas").innerHTML = "";
     $("quadBody").style.opacity = 0;
   });
-  // reveal the centre section: goal first, then each sub-goal clockwise
-  blocks[4].classList.remove("off"); blocks[4].classList.add("lit");
-  await sleep(reduced ? 0 : 300);
-  writeCell(cell(4, 4), state.goal);
-  RING.forEach(p => cell(4, p).classList.remove("hidden"));
-  await sleep(reduced ? 0 : 700);
-  for (const p of order()) { writeCell(cell(4, p), state.subs[idxOf(p)]); await sleep(reduced ? 0 : 160); }
-  order().forEach(p => {
-    const saved = state.saved?.[state.subs[idxOf(p)]];
-    if (!saved?.length) return;
-    openBlock(p, false); seen.add(p);
-    saved.forEach((t, k) => writeCell(cell(p, SLOTS[k]), t, false));
-  });
-  await sleep(reduced ? 0 : 900);
+  // the map grows from the middle: the goal, then a branch for each sub-goal, clockwise
+  const wait = ms => sleep(reduced ? 0 : ms);
+  await wait(300);
+  writeNode(map.root, state.goal);
+  await wait(600);
+  for (const limb of map.limbs) { limb.classList.add("drawn"); await wait(120); }
+  await wait(500);
+  for (const [i, el] of map.branches.entries()) { writeNode(el, state.subs[i]); await wait(140); }
+  // anything written before turning back to the letter grows back too
+  state.subs.forEach((_, i) => { renderBranch(i); if (acts(i).length) growLeaf(true); });
+  await wait(700);
   $("quadBody").style.opacity = "";
   state.here = null;
   state.busy = false;
-  await go(posOf(0));
+  await go(0);
 }
 
 async function wholeBoard() {
   state.busy = true;
-  svg.innerHTML = "";
-  // every sub-goal shows on the whole board, including squares that are still waiting
-  order().forEach(p => openBlock(p, !seen.has(p)));
+  setActive(null);
   $("right").dataset.show = "done";
   softIn($("right"));
   await moveCam({ s: 1, x: .5, y: .5 }, 1500);
   state.busy = false;
 }
 $("next").onclick = () => { const n = nextOf(state.here); n === null ? wholeBoard() : go(n); };
-// Back goes to the previous square; from the first square it turns the page back to the letter
+// Back goes to the previous branch; from the first one it turns the page back to the letter
 $("qBack").onclick = () => {
   if (state.busy) return;
-  const p = prevOf(state.here);
-  if (p === null) return backToLetter();
-  state.flipPerSquare ? flipTo(p, true) : go(p);
+  const i = prevOf(state.here);
+  if (i === null) return backToLetter();
+  state.flipPerSquare ? flipTo(i, true) : go(i);
 };
 async function backToLetter() {
   state.busy = true;
-  state.saved = {};
-  order().forEach(p => { state.saved[state.subs[idxOf(p)]] = SLOTS.map(c => cell(p, c).dataset.text).filter(Boolean); });
-  svg.innerHTML = "";
   await turnPage(() => {
     $("left").dataset.show = "letter";
     $("right").dataset.show = "intro";
-    $("folioL").textContent = "1"; $("folioR").textContent = "2";
     showStep("subs");
     renderSubs();
   }, { back: true });
-  seen.clear();
   state.here = null;
   state.busy = false;
 }
-// clicking a square on the board goes straight to it, including from the whole-board view
-async function jumpTo(p) {
+// clicking a branch on the map goes straight to it, including from the whole-board view
+async function jumpTo(i) {
   if (state.busy) return;
   if ($("right").dataset.show === "done") {
     $("right").dataset.show = "quad";
-    if (p === state.here) { const c = blockCentre(p); renderMeta(); renderIdeas(); return moveCam({ s: zoomLevel(), x: c.x, y: c.y }, 1200); }
+    softIn($("right"));
+    if (i === state.here) { setActive(i); renderMeta(); renderIdeas(); return moveCam(branchView(i), 1200); }
   }
-  go(p);
+  go(i);
 }
+$("keep").onclick = () => jumpTo(state.here);
 $("more").onclick = async () => { await mockSuggest(state.here); renderIdeas(); };
 $("actionInput").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.value.trim()) { addAction(e.target.value.trim()); e.target.value = ""; } });
-$("keep").onclick = async () => {
-  $("right").dataset.show = "quad";
-  const p = state.here;
-  const c = blockCentre(p);
-  renderMeta(); renderIdeas(); softIn($("right"));
-  await moveCam({ s: zoomLevel(), x: c.x, y: c.y }, 1200);
-};
 addEventListener("resize", () => { if ($("left").dataset.show === "board") board.style.transform = camTransform(cam); });
 
 // ---------- desk details ----------
@@ -1242,6 +1253,17 @@ function flowerSVG(color) {
     ${petals}<circle cx="20" cy="20" r="3" fill="${color}"/></svg>`;
 }
 $("sprig").innerHTML = flowerSVG("#D9A441");
+// the margin sketch on the letter page: a small hand-drawn version of the map you'll make
+(function sketch() {
+  const cx = 78, cy = 88, pt = (a, r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)].map(v => v.toFixed(1)).join(" ");
+  let d = `<circle cx="${cx}" cy="${cy}" r="15"/>`;
+  for (let i = 0; i < 8; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 4;
+    d += `<path d="M${pt(a, 16)} Q ${pt(a + .12, 30)} ${pt(a, 44)}"/><circle cx="${pt(a, 48).split(" ")[0]}" cy="${pt(a, 48).split(" ")[1]}" r="4.5"/>`;
+    [-.28, 0, .28].forEach(o => { d += `<path d="M${pt(a + o * .3, 53)} L${pt(a + o, 68 + (o ? 0 : 6))}" stroke-width="1.1"/>`; });
+  }
+  $("sketchMap").innerHTML = d;
+})();
 const ns = "http://www.w3.org/2000/svg";
 // ---------- drawn wooden planks ----------
 (function planks() {
@@ -1436,27 +1458,6 @@ function growLeaf(silent = false) {
   });
 })();
 
-// ---------- scattered flowers ----------
-function daisy(x, y, r, rot) {
-  let p = "";
-  for (let i = 0; i < 12; i++) p += `<ellipse cx="0" cy="${-r * .55}" rx="${r * .2}" ry="${r * .5}" transform="rotate(${i * 30})" fill="#FBF6EC" stroke-width="1"/>`;
-  return `<g transform="translate(${x} ${y}) rotate(${rot})">${p}<circle r="${r * .27}" fill="#E0B14A" stroke-width="1"/><circle r="${r * .12}" fill="rgba(160,100,30,.4)" stroke="none"/></g>`;
-}
-function pink(x, y, r, rot) {
-  let p = "";
-  for (let i = 0; i < 5; i++) p += `<circle cx="0" cy="${-r * .45}" r="${r * .42}" transform="rotate(${i * 72})" fill="#E3A4A0" stroke-width="1"/>`;
-  return `<g transform="translate(${x} ${y}) rotate(${rot})">${p}<circle r="${r * .2}" fill="#B5533A" stroke-width="1"/></g>`;
-}
-function sprig(x, y, rot) {
-  return `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M0 0 C 6 -20, 10 -40, 8 -60" fill="none" stroke="#5F7447" stroke-width="1.6"/>
-    ${[-14, -30, -46].map((yy, i) => `<path d="M${4 + i} ${yy} c ${i % 2 ? 14 : -14} -4 ${i % 2 ? 20 : -20} -14 ${i % 2 ? 18 : -18} -20 c ${i % 2 ? -10 : 10} 2 ${i % 2 ? -18 : 18} 10 ${i % 2 ? -18 : 18} 20z" fill="#93A774" stroke-width="1"/>`).join("")}</g>`;
-}
-document.getElementById("flowersTop").innerHTML =
-  daisy(330, 880, 15, 10) + pink(360, 905, 12, 0) + sprig(312, 905, -40) +
-  daisy(1462, 236, 13, -8) + pink(1484, 260, 11, 20) +
-  daisy(1420, 892, 12, 30) + sprig(1446, 900, 50) +
-  daisy(430, 50, 14, 0) + pink(1380, 120, 12, 0) + daisy(1700, 690, 14, 12) + pink(260, 700, 11, 0) + daisy(300, 560, 12, 40);
-
 // ---------- fairy lights ----------
 (function lights() {
   const g = document.getElementById("lights");
@@ -1493,11 +1494,8 @@ const STORE = "dear-2027:v1";
 function snapshotState() {
   const onLetter = $("left").dataset.show === "letter";
   const view = onLetter ? ($("stepSubs").hidden ? "goal" : "subs") : $("right").dataset.show === "done" ? "done" : "board";
-  let actions = {};
-  if (!onLetter && Object.keys(cells).length) order().forEach(p => { actions[state.subs[idxOf(p)]] = SLOTS.map(c => cell(p, c).dataset.text).filter(Boolean); });
-  else actions = { ...(state.saved || {}) };
-  return { v: 1, goal: state.goal, draft: $("goalInput").value, theme: state.theme, subs: state.subs, actions, view,
-    here: state.here === null ? 0 : Math.max(0, idxOf(state.here)), seen: [...seen].map(idxOf), updated: Date.now() };
+  return { v: 1, goal: state.goal, draft: $("goalInput").value, theme: state.theme, subs: state.subs, actions: state.actions, view,
+    here: state.here ?? 0, updated: Date.now() };
 }
 let saveTimer, leaving = false;
 function persist() {
@@ -1512,28 +1510,22 @@ function restore(d) {
   state.theme = d.theme || "calm & balance";
   state.goal = d.goal || "";
   state.subs = d.subs || [];
+  state.actions = d.actions || {};
   $("goalInput").value = d.goal || d.draft || "";
   if (!d.goal || d.view === "goal") return;
   ink($("lGoal"), state.goal, { animate: false });
   showStep("subs");
   renderSubs();
-  if (d.view === "subs" || state.subs.length < 3) { state.saved = d.actions; return; }
+  if (d.view === "subs" || state.subs.length < 3) return;
   buildBoard();
   $("left").dataset.show = "board";
   $("right").dataset.show = d.view === "done" ? "done" : "quad";
-  $("folioL").textContent = "3"; $("folioR").textContent = "4";
-  showCentre(false);
-  order().forEach(p => {
-    const list = d.actions?.[state.subs[idxOf(p)]] || [];
-    if (list.length || (d.seen || []).includes(idxOf(p))) { openBlock(p, false); seen.add(p); }
-    list.forEach((t, k) => writeCell(cell(p, SLOTS[k]), t, false));
-    if (list.length) growLeaf(true);
-  });
-  state.here = posOf(Math.min(d.here || 0, state.subs.length - 1));
-  seen.add(state.here); openBlock(state.here, false);
+  showMap();
+  state.subs.forEach((_, i) => { if (acts(i).length) growLeaf(true); });
+  state.here = Math.min(d.here || 0, state.subs.length - 1);
   freshIdeas(state.here); renderMeta(); renderIdeas();
-  if (d.view === "done") { order().forEach(p => openBlock(p, false)); setCam({ s: 1, x: .5, y: .5 }); }
-  else { const c = blockCentre(state.here); setCam({ s: zoomLevel(), x: c.x, y: c.y }); }
+  if (d.view === "done") { setActive(null); setCam({ s: 1, x: .5, y: .5 }); }
+  else { setActive(state.here); setCam(branchView(state.here)); }
 }
 // clearing also stops the page from re-saving itself on the way out
 function clearSaved() { leaving = true; clearTimeout(saveTimer); try { localStorage.removeItem(STORE); } catch (e) {} }
@@ -1545,11 +1537,13 @@ $("confirmOver").onclick = () => { clearSaved(); location.reload(); };
 
 // ---------- saving the board as an image ----------
 const PAPER = "#F5ECDD", INKC = "#3E2E25", SOFT = "#7C6858";
-const tint = (hex, pct) => {
-  const a = parseInt(hex.slice(1), 16), b = parseInt(PAPER.slice(1), 16);
+const SERIF = '"EB Garamond", Georgia, serif', HAND = '"Reenie Beanie", cursive';
+const mix = (hex, other, pct) => {
+  const a = parseInt(hex.slice(1), 16), b = parseInt(other.slice(1), 16);
   const ch = sh => Math.round(((a >> sh) & 255) * pct + ((b >> sh) & 255) * (1 - pct));
   return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
 };
+const tint = (hex, pct) => mix(hex, PAPER, pct);
 function wrapLines(ctx, text, maxW) {
   const words = text.split(/\s+/), lines = [];
   let line = "";
@@ -1557,44 +1551,48 @@ function wrapLines(ctx, text, maxW) {
   if (line) lines.push(line);
   return lines;
 }
-function cellText(ctx, text, x, y, w, h, family, size) {
-  for (let s = size; s >= 9; s--) {
-    ctx.font = `${s}px ${family}`;
-    const lines = wrapLines(ctx, text, w * .86);
-    if (lines.length <= 3 && lines.length * s * 1.12 <= h * .86 && lines.every(l => ctx.measureText(l).width <= w * .9)) {
-      lines.forEach((l, i) => ctx.fillText(l, x + w / 2, y + h / 2 + (i - (lines.length - 1) / 2) * s * 1.12));
-      return;
-    }
-  }
-}
 function roundRect(ctx, x, y, w, h, r, fill, stroke, lw = 1) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
 }
+// a label centred on (x, y), wrapped to maxW and cut to maxLines, on an optional rounded box
+function label(ctx, text, x, y, { font, size, maxW, maxLines, box, padX = 0, padY = 0, radius = 0 }) {
+  ctx.font = `${size}px ${font}`;
+  let lines = wrapLines(ctx, text, maxW);
+  if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] += "…"; }
+  const lh = size * 1.1, w = Math.max(...lines.map(l => ctx.measureText(l).width)) + padX * 2, h = lines.length * lh + padY * 2;
+  if (box) roundRect(ctx, x - w / 2, y - h / 2, w, h, radius, box.fill, box.stroke, box.lw);
+  ctx.fillStyle = INKC; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  lines.forEach((l, k) => ctx.fillText(l, x, y + (k - (lines.length - 1) / 2) * lh));
+}
+// the same mind map as the board, drawn into a size × size square
 function drawBoard(ctx, x0, y0, size, data) {
-  const gap = size * .022, bs = (size - 2 * gap) / 3, pad = bs * .025, cg = bs * .02, cs = (bs - 2 * pad - 2 * cg) / 3;
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  for (let b = 0; b < 9; b++) {
-    const bx = x0 + (b % 3) * (bs + gap), by = y0 + Math.floor(b / 3) * (bs + gap);
-    const sub = b === 4 ? null : data.subs[idxOf(b)];
-    const col = b === 4 ? null : COLORS[idxOf(b)];
-    if (b === 4) roundRect(ctx, bx, by, bs, bs, bs * .04, "rgba(255,255,255,.4)", "rgba(62,46,37,.3)", 2);
-    else if (sub) roundRect(ctx, bx, by, bs, bs, bs * .04, tint(col, .16), tint(col, .4), 2);
-    else { ctx.setLineDash([8, 8]); roundRect(ctx, bx, by, bs, bs, bs * .04, null, "rgba(62,46,37,.22)", 2); ctx.setLineDash([]); continue; }
-    for (let c = 0; c < 9; c++) {
-      const cx = bx + pad + (c % 3) * (cs + cg), cy = by + pad + Math.floor(c / 3) * (cs + cg);
-      let text = "", fill = "rgba(255,255,255,.62)", stroke = "rgba(62,46,37,.16)", lw = 1.5;
-      if (b === 4 && c === 4) { text = data.goal; fill = "#FFFBF4"; stroke = INKC; lw = 3; }
-      else if (b === 4) { const s2 = data.subs[idxOf(c)]; if (s2) { text = s2; fill = tint(COLORS[idxOf(c)], .42); stroke = tint(COLORS[idxOf(c)], .8); } }
-      else if (c === 4) { text = sub; fill = tint(col, .42); stroke = tint(col, .8); }
-      else text = (data.actions[sub] || [])[SLOTS.indexOf(c)] || "";
-      roundRect(ctx, cx, cy, cs, cs, cs * .1, fill, stroke, lw);
-      ctx.fillStyle = INKC;
-      if (text) cellText(ctx, text, cx, cy, cs, cs, '"EB Garamond", Georgia, serif', cs * .17);
-      else { ctx.beginPath(); ctx.arc(cx + cs / 2, cy + cs / 2, Math.max(2, cs * .02), 0, 7); ctx.fillStyle = "rgba(62,46,37,.22)"; ctx.fill(); }
-    }
-  }
+  const L = layout(data.subs.length), u = size / 100, P = p => ({ x: x0 + p.x * u, y: y0 + p.y * u });
+  const curve = (a, b, bend, color, w) => {
+    const A = P(a), B = P(b), C = P(bendPoint(a, b, bend));
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.quadraticCurveTo(C.x, C.y, B.x, B.y);
+    ctx.strokeStyle = color; ctx.lineWidth = w * u; ctx.lineCap = "round"; ctx.stroke();
+  };
+  const twigsOf = sub => (data.actions[sub] || []).slice(0, 8);
+  data.subs.forEach((sub, i) => {
+    curve(CENTRE, L.branches[i], limbBend(i), mix(COLORS[i], INKC, .65), .6);
+    ctx.globalAlpha = .7;
+    twigsOf(sub).forEach((_, k) => curve(L.branches[i], L.slots[i][SLOT_ORDER[k]], TWIG_BEND, mix(COLORS[i], INKC, .8), .28));
+    ctx.globalAlpha = 1;
+  });
+  data.subs.forEach((sub, i) => twigsOf(sub).forEach((t, k) => {
+    const p = P(L.slots[i][SLOT_ORDER[k]]);
+    label(ctx, t, p.x, p.y, { font: SERIF, size: L.f * u, maxW: (L.bw - 1) * u, maxLines: 2, box: { fill: "rgba(250,243,231,.92)" }, padX: .5 * u, padY: .2 * u, radius: .8 * u });
+  }));
+  data.subs.forEach((sub, i) => {
+    const p = P(L.branches[i]);
+    label(ctx, sub, p.x, p.y, { font: HAND, size: 3.5 * u, maxW: 14 * u, maxLines: 2, box: { fill: tint(COLORS[i], .42), stroke: tint(COLORS[i], .8), lw: .2 * u }, padX: 1.4 * u, padY: .6 * u, radius: 2 * u });
+  });
+  const c = P(CENTRE);
+  ctx.beginPath(); ctx.arc(c.x, c.y, 13 * u, 0, Math.PI * 2);
+  ctx.fillStyle = "#FFFBF4"; ctx.fill(); ctx.strokeStyle = INKC; ctx.lineWidth = .3 * u; ctx.stroke();
+  label(ctx, data.goal, c.x, c.y, { font: HAND, size: 4.4 * u, maxW: 20 * u, maxLines: 4 });
 }
 function paperBackground(ctx, w, h) {
   ctx.fillStyle = PAPER; ctx.fillRect(0, 0, w, h);
